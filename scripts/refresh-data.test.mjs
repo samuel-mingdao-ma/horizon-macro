@@ -259,6 +259,13 @@ test('leading-indicator refresh preserves both the current comparisons and their
       Object.assign(unavailable.highRiskTrial.latest,{available:false,probability:null,gatedProbability:null,
         ungatedProbability:null,allThreeProbability:null,claimsCreditProbability:null,claimsPermitsProbability:null,creditPermitsProbability:null,levelAlert:null,majorityAlert:null,gatedAlert:null});
     }
+    if (unavailable.discountTrial) {
+      const live=unavailable.discountTrial.latest;
+      live.available=false;
+      for (const key of ['probability','eligible','discountProbability','lightProbability','deepProbability','smoothProbability',
+        'levelAlert','majorityAlert','discountLevelAlert','discountPointAlert','discountAlert','lightAlert','deepAlert','smoothAlert',
+        'majoritySupportYes','discountSupportYes']) live[key]=null;
+    }
     assert.doesNotThrow(() => validateResearchSnapshot(unavailable, snapshot, now));
   }
   if (snapshot.leadingTrial.prospective?.receiptCount) {
@@ -450,6 +457,24 @@ test('yield path simulation checks chronology, proper scores, Monte Carlo counts
     const invalid = structuredClone(snapshot);
     change(invalid);
     assert.throws(() => validateResearchSnapshot(invalid,snapshot,now), /yield path simulation/i);
+  }
+});
+
+test('conditional discounts validate policy eligibility, scores, gates and warning timing', async () => {
+  const {validateResearchSnapshot}=await import('../lib/live-data.ts');
+  const now=new Date(snapshot.meta.generatedAt);
+  for (const mutate of [
+    d=>{delete d.discountTrial;},
+    d=>{const month=d.discountTrial.months.find(m=>m.eligible); month.discountProbability=month.probability;},
+    d=>{d.discountTrial.cohorts.rolling120.eligibleQuiet++;},
+    d=>{d.discountTrial.observed.all.smoothBrier+=.01;},
+    d=>{d.discountTrial.policies.discount.gates.quietBoth.passed++;},
+    d=>{d.discountTrial.replication.paired.gained++;},
+    d=>{d.discountTrial.episodes[1].observedDiscountLead++;},
+  ]) {
+    const changed=structuredClone(snapshot);
+    mutate(changed);
+    assert.throws(()=>validateResearchSnapshot(changed,snapshot,now),/high-risk discount/i);
   }
 });
 

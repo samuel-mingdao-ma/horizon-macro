@@ -1,3 +1,4 @@
+import type { HighRiskDiscountTrial } from './high-risk-discount-types';
 import type { HighRiskTrial } from './high-risk-types';
 import type { SegmentTrial } from './segment-calibration-types';
 import type { AverageRiskTrial } from './average-risk-types';
@@ -21,6 +22,7 @@ export type HistoryRow = {date:string;probability:number;baseline:number;curvePr
 export type ModelMetrics = {auc:number;brier:number;logLoss:number};
 export type Snapshot = {
  highRiskTrial?: HighRiskTrial;
+ discountTrial?: HighRiskDiscountTrial;
  segmentTrial?: SegmentTrial;
  averageTrial?: AverageRiskTrial;
  majorityTrial?: MajorityTrial;

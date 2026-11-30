@@ -1,3 +1,4 @@
+import { validateDiscount } from './high-risk-discount-validation.ts';
 import { validateHighRisk } from './high-risk-validation.ts';
 import { validateSegment } from './segment-calibration-validation.ts';
 import { validateAverage } from './average-risk-validation.ts';
@@ -764,6 +765,7 @@ export function validateResearchSnapshot(candidate: unknown, base: MacroSnapshot
   if (base.averageTrial) validateAverage(value.averageTrial, value.majorityTrial);
   if (base.segmentTrial) validateSegment(value.segmentTrial, value.majorityTrial, value.expansionTrial, base.segmentTrial);
   if (base.highRiskTrial) validateHighRisk(value.highRiskTrial,value);
+  if (base.discountTrial) validateDiscount(value.discountTrial,value);
   if (base.prospective) {
     const archive=value.prospective;
     if (!archive || archive.protocolVersion!==base.prospective.protocolVersion || archive.chainValid!==true

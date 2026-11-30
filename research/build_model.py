@@ -32,6 +32,7 @@ from confirmation_trial import build_confirmation_trial
 from curve_legs import build_curve_legs_trial
 from path_calibration import prepare_calibration
 from high_risk_trial import build_high_risk_trial
+from high_risk_discount import build_high_risk_discount
 from segment_trial import build_segment_trial
 from turning_releases import load_releases
 from average_trial import build_average_trial
@@ -472,10 +473,15 @@ def main():
     snapshot['segmentTrial'] = build_segment_trial(
         expansion, momentum, legs, daily_calibration, releases=releases,
         csv_path=ROOT / 'public/data/segment-calibration.csv', draw_csv_path=ROOT / 'public/data/segment-draws.csv')
+    signal_panel = add_leading_features(panel, source)
     snapshot['highRiskTrial'] = build_high_risk_trial(
         expansion, momentum, legs, confirmation, daily_calibration, releases=releases,
-        signal_panel=add_leading_features(panel, source), csv_path=ROOT / 'public/data/high-risk-signals.csv',
+        signal_panel=signal_panel, csv_path=ROOT / 'public/data/high-risk-signals.csv',
         draw_csv_path=ROOT / 'public/data/high-risk-draws.csv')
+    snapshot['discountTrial'] = build_high_risk_discount(
+        expansion, momentum, legs, confirmation, daily_calibration, signal_panel=signal_panel,
+        csv_path=ROOT / 'public/data/high-risk-discount.csv',
+        draw_csv_path=ROOT / 'public/data/high-risk-discount-draws.csv')
     # A compact panel with observation-month sources and issue-month lagged inputs.
     download=panel.copy()
     download.index.name='issue_date'
