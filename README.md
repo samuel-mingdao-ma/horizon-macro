@@ -6,6 +6,12 @@ An updating quantitative research website that asks: **What do the Treasury curv
 
 HORIZON combines public Federal Reserve data, interpretable models, chronological validation, an interactive **Alarm Lab**, and frozen prospective forecast receipts. Its central finding is useful precisely because the proposed credit interaction did not cure the historical false alarm. It is a student research project, not an official Federal Reserve forecast. The website is publicly accessible; its source and refresh history are available on GitHub.
 
+## Majority confirmation for near-threshold warnings
+
+October 2025 had an observed onset probability of 29.918%. It was a quiet expansion month, yet the 30% threshold crossed in 6,709 of 20,000 simulated yield histories. Requiring the original warning to win a strict majority of earlier four-month Treasury paths reduced that count to 6,326. September and June 2025 were the next most frequent near-threshold false alarms. [Explore monthly warning flips](https://horizon-macro-observatory.samel23.chatgpt.site/#majority)
+
+In the November 2026 replay, majority confirmation raised the joint pass rate from 2,005 to 2,108 of the same 20,000 paths, a gain of 0.515 percentage points. Both policies kept the extra month of warning before the 2001 recession in 19,742 paths. Confirmation changes the warning decision only, so their full-sample and recent-decade probability scores are identical within each draw. The dashboard reports the independent-seed replication and the timing of every historical recession with available coverage. [Paired draw results](https://horizon-macro-observatory.samel23.chatgpt.site/api/download?file=majoritydraws)
+
 ## Recession onset from expansion
 
 How often does the extra month of warning survive when both yields move as they have historically? A one-trading-session change in the monthly quote window gives an observable paired perturbation. The site samples these offsets in six-month blocks using only earlier observations and reuses each generated month across overlapping forecasts. In the November 2026 replay, 19,742 of 20,000 histories retained the extra 2001 warning. Just 2,005 also held both Brier scores and both false-alarm limits, a 10.025% joint pass rate. Using only the repriced 30% comparator raises that joint share to 29.33%. Paths, sampling assumptions and alternative comparisons are downloadable. [Empirical yield path simulation](https://horizon-macro-observatory.samel23.chatgpt.site/#pathsimulation)

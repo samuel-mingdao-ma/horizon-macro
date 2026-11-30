@@ -241,6 +241,9 @@ test('leading-indicator refresh preserves both the current comparisons and their
       Object.assign(unavailable.pathSimulationTrial.latest,{available:false,probability:null});
       for (const s of unavailable.pathSimulationTrial.scenarios) s.latest = null;
     }
+    if (unavailable.majorityTrial) {
+      Object.assign(unavailable.majorityTrial.latest,{available:false,probability:null,baseAlert:null,voteAlert:null,support:null});
+    }
     assert.doesNotThrow(() => validateResearchSnapshot(unavailable, snapshot, now));
   }
   if (snapshot.leadingTrial.prospective?.receiptCount) {
@@ -432,5 +435,23 @@ test('yield path simulation checks chronology, proper scores, Monte Carlo counts
     const invalid = structuredClone(snapshot);
     change(invalid);
     assert.throws(() => validateResearchSnapshot(invalid,snapshot,now), /yield path simulation/i);
+  }
+});
+
+test('majority warnings preserve the monthly origins, paired controls and score gates', async () => {
+  const {validateResearchSnapshot} = await import('../lib/live-data.ts');
+  const now = new Date(snapshot.meta.generatedAt);
+  for (const change of [
+    d=>{delete d.majorityTrial;},
+    d=>{d.majorityTrial.paired.gained++;},
+    d=>{d.majorityTrial.replication.seed = d.majorityTrial.spec.seed;},
+    d=>{d.majorityTrial.months[0].observedVote = !d.majorityTrial.months[0].observedVote;},
+    d=>{d.majorityTrial.months[0].voteExtraCount++;},
+    d=>{d.majorityTrial.policies.vote.windows.all.brier[0] += .01;},
+    d=>{d.majorityTrial.episodes[0].later++;},
+  ]) {
+    const invalid = structuredClone(snapshot);
+    change(invalid);
+    assert.throws(() => validateResearchSnapshot(invalid,snapshot,now), /majority warning/i);
   }
 });

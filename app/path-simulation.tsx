@@ -176,6 +176,6 @@ export default function PathSimulation({trial}:{trial?:PathSimulationTrial}) {
       <p>Each draw reprices the four monthly feature vectors using that issue’s fitted model, economic prior and two-month data lag. Both warning rules use the same risk path. The probability scores compare recalculated forecasts with the observed recession outcomes. The two samples overlap.</p>
       <p>The simulated frequency is conditional on a one-session change in quote timing, a sampling scheme and revised historical data. The yield shifts approximate timing sensitivity. The 95% Wilson interval measures random sampling error across simulated histories. Calibration uncertainty and future changes in the economy fall outside that interval. The 2:1 warning rule was originally chosen after inspecting historical cases.</p>
       <p className="li-note">Random seed {trial.spec.seed}{' · '}{whole.format(s.draws)} paths per specification.</p>
-      <div className="ps-links"><a href="#jointstress">Inspect the earlier ±3 and ±5 bp stress bounds</a></div>
+      <div className="ps-links"><a href="#majority">Compare the same paths with a majority-confirmed warning</a><a href="#jointstress">Inspect the earlier ±3 and ±5 bp stress bounds</a></div>
     </section></article>;
 }
