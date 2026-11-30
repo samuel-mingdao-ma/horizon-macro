@@ -8,8 +8,8 @@ function check(value: unknown, reason: string): asserts value {
 }
 const count = (v: unknown,n: number) => typeof v==='number' && Number.isInteger(v) && v>=0 && v<=n;
 const periods = ['all','rolling120'] as const;
-function tally(v: Row, n: number) {
-  check(v && v.n===n && count(v.passed,n) && close(v.rate,v.passed/n) && Array.isArray(v.interval) &&
+export function tally(v: Row, n: number, verify: (value: unknown, reason: string) => void = check) {
+  verify(v && v.n===n && count(v.passed,n) && close(v.rate,v.passed/n) && Array.isArray(v.interval) &&
     v.interval.length===2 && v.interval[0]>=0 && v.interval[1]<=1 &&
     v.interval[0]<=v.rate+1e-10 && v.interval[1]>=v.rate-1e-10, 'has an inconsistent pass rate');
 }
@@ -23,13 +23,13 @@ function wilson(k: number, n: number, z: number) {
   const center=(p+zz/(2*n))/scale, half=z*Math.sqrt((p*(1-p)+zz/(4*n))/n)/scale;
   return [Math.max(0,center-half),Math.min(1,center+half)];
 }
-function paired(p: Row, base: Row, vote: Row, n: number) {
-  tally(base,n); tally(vote,n);
-  check(p && p.n===n && ['both','gained','lost','neither'].every(k=>count(p[k],n)) &&
+export function validatePaired(p: Row, base: Row, vote: Row, n: number, verify: (value: unknown, reason: string) => void = check) {
+  tally(base,n,verify); tally(vote,n,verify);
+  verify(p && p.n===n && ['both','gained','lost','neither'].every(k=>count(p[k],n)) &&
     p.both+p.gained+p.lost+p.neither===n && p.both+p.lost===base.passed && p.both+p.gained===vote.passed &&
     close(p.delta,(p.gained-p.lost)/n),'has inconsistent paired outcomes');
   const z=2.241402727604947, gains=wilson(p.gained,n,z), losses=wilson(p.lost,n,z);
-  check(p.interval?.length===2 && close(p.interval[0],gains[0]-losses[1]) && close(p.interval[1],gains[1]-losses[0]),
+  verify(p.interval?.length===2 && close(p.interval[0],gains[0]-losses[1]) && close(p.interval[1],gains[1]-losses[0]),
     'changed its paired interval');
 }
 function checkPolicies(t: Row, old: Row, n: number) {
@@ -53,7 +53,7 @@ function checkPolicies(t: Row, old: Row, n: number) {
     check(base.windows[k].ruleQuiet.every((v:number,i:number)=>v===old.windows[k].ruleQuiet[i] && v>=vote.windows[k].ruleQuiet[i]),
       'has an invalid quiet-month distribution');
   }
-  paired(t.paired,base.gates.joint,vote.gates.joint,n);
+  validatePaired(t.paired,base.gates.joint,vote.gates.joint,n);
   for (const p of [base,vote]) {
     const f=p.funnel;
     check(Array.isArray(f) && f.length===5 && f[0].count===n && f[1].count===p.gates.lead.passed &&
@@ -81,7 +81,7 @@ export function validateMajority(t: Row, previousSimulation: Row, joint: Row, pr
   checkPolicies(t,primary,n);
   const repeat=t.replication;
   check(repeat && repeat.seed===5342020 && repeat.seed!==spec.seed && repeat.n===5000,'changed its second simulation seed or size');
-  paired(repeat.paired,repeat.baseJoint,repeat.voteJoint,repeat.n);
+  validatePaired(repeat.paired,repeat.baseJoint,repeat.voteJoint,repeat.n);
   tally(t.policies.vote.gates.jointWithoutLostOtherLead,n);
   tally(repeat.jointWithoutLostOtherLead,repeat.n);
   check(t.policies.vote.gates.jointWithoutLostOtherLead.passed<=t.policies.vote.gates.joint.passed &&

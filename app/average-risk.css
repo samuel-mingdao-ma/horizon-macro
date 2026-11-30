@@ -1,0 +1,113 @@
+.ar-view {
+  font-variant-numeric: tabular-nums;
+}
+.ar-view h1 {
+  max-width: 22ch;
+}
+.ar-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr);
+  align-items: start;
+  gap: clamp(1.5rem, 5vw, 5rem);
+  padding: 1.8rem 0 2rem;
+  border-top: 1px solid var(--li-line);
+}
+.ar-overview h2 {
+  font-size: 1.08rem;
+  letter-spacing: -.025em;
+}
+.ar-rate {
+  display: block;
+  margin: .22rem 0 .36rem;
+  font: 500 clamp(3.6rem, 6.9vw, 6rem)/1.1 var(--font-display);
+  color: var(--li-green);
+  letter-spacing: -.074em;
+}
+.ar-overview p {
+  margin-top: .45rem;
+}
+.ar-path-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: .9rem;
+  border-bottom: 1px solid var(--li-line);
+  padding: .52rem 0;
+}
+.ar-path-detail dt {
+  color: var(--li-text);
+}
+.ar-path-detail dd {
+  margin: 0;
+}
+.ar-view .ar-path-detail, .ar-view .ar-path-caption {
+  font-size: .93rem;
+}
+.ar-overview dl {
+  margin-top: .45rem;
+}
+.ar-view .ar-result-row :is(th, td) {
+  color: var(--li-green);
+}
+.ar-view .ar-original {
+  color: var(--li-muted);
+}
+.ar-view th small {
+  display: block;
+  color: var(--li-muted);
+  font-weight: 400;
+}
+.ar-view .ar-scores-table {
+  min-width: 590px;
+}
+.ar-view .ar-episodes-table, .ar-view .ar-distribution-table {
+  min-width: 640px;
+}
+.ar-view .ar-gates-table {
+  min-width: 560px;
+}
+.ar-view .ar-origin-table {
+  min-width: 520px;
+}
+.ar-disclosure {
+  margin-top: 1rem;
+}
+.ar-view summary {
+  width: fit-content;
+  color: var(--li-green);
+  cursor: pointer;
+  padding: .3rem 0;
+}
+.ar-view summary:hover, .ar-links a:hover {
+  text-decoration: underline;
+  text-underline-offset: .23rem;
+}
+.ar-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .65rem 1.3rem;
+  margin-top: 1rem;
+}
+.ar-links a {
+  color: var(--li-green);
+  font-size: .91rem;
+}
+.ar-view :is(a, button, summary):focus-visible {
+  outline: 2px solid var(--li-green);
+  outline-offset: 3px;
+}
+.ar-view .li-controls button {
+  white-space: nowrap;
+}
+@media (max-width: 700px) {
+  .ar-overview {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.35rem;
+    padding: 1.35rem 0 1.6rem;
+  }
+  .ar-view .li-title, .ar-view .li-section-head {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: .75rem;
+  }
+}

@@ -244,6 +244,11 @@ test('leading-indicator refresh preserves both the current comparisons and their
     if (unavailable.majorityTrial) {
       Object.assign(unavailable.majorityTrial.latest,{available:false,probability:null,baseAlert:null,voteAlert:null,support:null});
     }
+    if (unavailable.averageTrial) {
+      Object.assign(unavailable.averageTrial.latest,{available:false,probability:null,averageProbability:null,
+        probabilityChange:null,majorityAlert:null,averageAlert:null,levelAlert:null,averageLevelAlert:null,
+        symmetricProbability:null,symmetricLevelAlert:null,symmetricAlert:null});
+    }
     assert.doesNotThrow(() => validateResearchSnapshot(unavailable, snapshot, now));
   }
   if (snapshot.leadingTrial.prospective?.receiptCount) {
@@ -435,6 +440,24 @@ test('yield path simulation checks chronology, proper scores, Monte Carlo counts
     const invalid = structuredClone(snapshot);
     change(invalid);
     assert.throws(() => validateResearchSnapshot(invalid,snapshot,now), /yield path simulation/i);
+  }
+});
+
+test('probability averaging verifies observed outcomes, raw references, controls and both paired replications', async () => {
+  const {validateResearchSnapshot} = await import('../lib/live-data.ts');
+  const now = new Date(snapshot.meta.generatedAt);
+  for (const mutate of [
+    d=>{delete d.averageTrial;},
+    d=>{d.averageTrial.observed.rolling120.averageBrier+=.000001;},
+    d=>{d.averageTrial.months[0].donors++;},
+    d=>{d.averageTrial.policies.scoreOnly.windows.all.ruleQuiet[1]++;},
+    d=>{d.averageTrial.paired.lost++;},
+    d=>{d.averageTrial.symmetricPaired.delta+=.001;},
+    d=>{d.averageTrial.replication.seed=d.averageTrial.spec.seed;},
+  ]) {
+    const invalid = structuredClone(snapshot);
+    mutate(invalid);
+    assert.throws(()=>validateResearchSnapshot(invalid,snapshot,now),/average risk/i);
   }
 });
 

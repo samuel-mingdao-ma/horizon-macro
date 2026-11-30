@@ -6,6 +6,12 @@ An updating quantitative research website that asks: **What do the Treasury curv
 
 HORIZON combines public Federal Reserve data, interpretable models, chronological validation, an interactive **Alarm Lab**, and frozen prospective forecast receipts. Its central finding is useful precisely because the proposed credit interaction did not cure the historical false alarm. It is a student research project, not an official Federal Reserve forecast. The website is publicly accessible; its source and refresh history are available on GitHub.
 
+## Does averaging the perturbed probabilities improve the forecast?
+
+The November 2026 replay evaluates the mean recession probability across historically plausible Treasury readings. On observed yields it raised full-sample Brier error from 0.09306819 to 0.09307290 and lowered recent-decade error from 0.14934614 to 0.14934491. All 20,000 paired histories showed this same split. The May 2000 warning kept its extra month and every warning decision matched the majority rule, including the historical false-alert counts of 66 and 39. Joint passes fell from 2,108 to 2,060 (10.54% to 10.30%). The majority rule remains the benchmark. [Explore probability averaging](https://horizon-macro-observatory.samel23.chatgpt.site/#averagerisk)
+
+The interactive study separates the score change from the alert decision and shows how quiet months and pre-recession months contribute to the result. It also tests what happens when each historical shift in rates and its sign reversal receive equal weight. [Monthly forecasts](https://horizon-macro-observatory.samel23.chatgpt.site/api/download?file=averagerisk) · [Paired path results](https://horizon-macro-observatory.samel23.chatgpt.site/api/download?file=averagedraws)
+
 ## Majority confirmation for near-threshold warnings
 
 October 2025 had an observed onset probability of 29.918%. It was a quiet expansion month, yet the 30% threshold crossed in 6,709 of 20,000 simulated yield histories. Requiring the original warning to win a strict majority of earlier four-month Treasury paths reduced that count to 6,326. September and June 2025 were the next most frequent near-threshold false alarms. [Explore monthly warning flips](https://horizon-macro-observatory.samel23.chatgpt.site/#majority)

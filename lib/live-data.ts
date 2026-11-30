@@ -1,3 +1,4 @@
+import { validateAverage } from './average-risk-validation.ts';
 import { validateMajority } from './majority-validation.ts';
 import { validatePathSimulation } from './path-simulation-validation.ts';
 import { validateJointStress } from './joint-stress-validation.ts';
@@ -758,6 +759,7 @@ export function validateResearchSnapshot(candidate: unknown, base: MacroSnapshot
   if (base.jointStressTrial) validateJointStress(value.jointStressTrial, value.expansionTrial, value.momentumTrial, value.curveStabilityTrial, base.jointStressTrial);
   if (base.pathSimulationTrial) validatePathSimulation(value.pathSimulationTrial, value.jointStressTrial, base.pathSimulationTrial);
   if (base.majorityTrial) validateMajority(value.majorityTrial, value.pathSimulationTrial, value.jointStressTrial, base.majorityTrial);
+  if (base.averageTrial) validateAverage(value.averageTrial, value.majorityTrial);
   if (base.prospective) {
     const archive=value.prospective;
     if (!archive || archive.protocolVersion!==base.prospective.protocolVersion || archive.chainValid!==true

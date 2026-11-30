@@ -1,3 +1,4 @@
+import type { AverageRiskTrial } from './average-risk-types';
 import type { MajorityTrial } from './majority-warning-types';
 import type { PathSimulationTrial } from './path-simulation-types';
 import type { JointStressTrial } from './joint-stress-types';
@@ -17,6 +18,7 @@ export type FeatureKey = 'slope'|'credit'|'labor';
 export type HistoryRow = {date:string;probability:number;baseline:number;curveProbability:number|null;target:number|null;recession:number;slope:number;credit:number;labor:number;featureDate:string};
 export type ModelMetrics = {auc:number;brier:number;logLoss:number};
 export type Snapshot = {
+ averageTrial?: AverageRiskTrial;
  majorityTrial?: MajorityTrial;
  pathSimulationTrial?: PathSimulationTrial;
  jointStressTrial?: JointStressTrial;

@@ -210,24 +210,24 @@ def _price(model, index, move):
     return np.where(move == 0, model.base[index], (signal + model.prior) / 2)
 
 
-def _evaluate(issue, shocks, need_change=False):
-    """A draw's probabilities and both decisions share all four Treasury observations."""
+def _evaluate_prices(issue, shocks, price_at, need_change=False):
+    """Apply the common level, pace and leg tests to a supplied probability calculation."""
     model = issue.model
     ends = shocks[issue.positions[-1]]
     start = shocks[issue.positions[0]]
     previous = shocks[issue.positions[2]]
     if model.base[-1] is None:
         return None
-    current = _price(model, 3, ends[:, 1] - ends[:, 0])
+    current = price_at(3, ends)
     units = np.rint(current * UNIT)
     level = units >= 0.3 * UNIT
     if None in model.base:
         return current, level, level, None
-    start_units = np.rint(_price(model, 0, start[:, 1] - start[:, 0]) * UNIT)
+    start_units = np.rint(price_at(0, start) * UNIT)
     change = (units - start_units) / UNIT if need_change else None
     if model.short is None or model.long is None:
         return current, level, level, change
-    prev_units = np.rint(_price(model, 2, previous[:, 1] - previous[:, 0]) * UNIT)
+    prev_units = np.rint(price_at(2, previous) * UNIT)
     pace = (
         (units >= 0.2 * UNIT)
         & (units > prev_units)
@@ -243,6 +243,13 @@ def _evaluate(issue, shocks, need_change=False):
         (short > 0) & (short > long) & (long <= 5 * bp_units) & ((long >= -5 * bp_units) | (short >= -2 * long))
     )
     return current, level, level | (pace & passes), change
+
+
+def _evaluate(issue, shocks, need_change=False):
+    def price_at(index, readings):
+        return _price(issue.model, index, readings[:, 1] - readings[:, 0])
+
+    return _evaluate_prices(issue, shocks, price_at, need_change)
 
 
 def _collect(issues, shocks, baseline):
