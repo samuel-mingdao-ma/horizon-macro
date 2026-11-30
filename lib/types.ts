@@ -1,3 +1,4 @@
+import type { HighRiskTrial } from './high-risk-types';
 import type { SegmentTrial } from './segment-calibration-types';
 import type { AverageRiskTrial } from './average-risk-types';
 import type { MajorityTrial } from './majority-warning-types';
@@ -19,6 +20,7 @@ export type FeatureKey = 'slope'|'credit'|'labor';
 export type HistoryRow = {date:string;probability:number;baseline:number;curveProbability:number|null;target:number|null;recession:number;slope:number;credit:number;labor:number;featureDate:string};
 export type ModelMetrics = {auc:number;brier:number;logLoss:number};
 export type Snapshot = {
+ highRiskTrial?: HighRiskTrial;
  segmentTrial?: SegmentTrial;
  averageTrial?: AverageRiskTrial;
  majorityTrial?: MajorityTrial;

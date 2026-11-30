@@ -6,6 +6,12 @@ An updating quantitative research website that asks: **What do the Treasury curv
 
 HORIZON combines public Federal Reserve data, interpretable models, chronological validation, an interactive **Alarm Lab**, and frozen prospective forecast receipts. Its central finding is useful precisely because the proposed credit interaction did not cure the historical false alarm. It is a student research project, not an official Federal Reserve forecast. The website is publicly accessible; its source and refresh history are available on GitHub.
 
+## Which high-risk months had deteriorating signals?
+
+In the November 2026 replay, 36 recent expansion forecasts exceeded 40%. The August and October 2019 issues both preceded the March 2020 recession. Initial-claims growth rose and credit tightened in both, while housing-permit growth strengthened. At least two indicators also deteriorated in 11 of the 34 high-risk months followed by no new onset. The interactive comparison shows the underlying readings, changes and dates for each group. [Explore the high-risk months](https://horizon-macro-observatory.samel23.chatgpt.site/#highrisk)
+
+Restricting upward calibration to months with two deteriorating indicators raised full-sample Brier from 0.09307 to 0.09600 and recent-decade Brier from 0.14935 to 0.15937. Warning months stayed identical, including the May 2000 early warning and the 66 full-sample and 39 recent false alerts. The joint pass rate fell from 10.54% to zero. Even a smaller positive multiple of the same increases worsened both windows on every matched path. Majority confirmation remains the benchmark. [Monthly signal evidence](https://horizon-macro-observatory.samel23.chatgpt.site/api/download?file=highrisk) · [Paired simulations](https://horizon-macro-observatory.samel23.chatgpt.site/api/download?file=highriskdraws)
+
 ## Can past forecast errors correct low recession probabilities?
 
 April 2000 had the lowest forecast among the months that preceded a recession. It assigned 18.24% to an onset within twelve months. The next lowest were February 2020 at 23.79% and January 2020 at 24.38%. These three forecasts cover just two downturns. The November 2026 experiment adjusts each forecast using earlier errors in the same probability band, once the full horizon had ended and the NBER had announced the peak closing that expansion. [Inspect pre-recession months](https://horizon-macro-observatory.samel23.chatgpt.site/#segmentcal) · [Monthly evidence](https://horizon-macro-observatory.samel23.chatgpt.site/api/download?file=segmentcal)

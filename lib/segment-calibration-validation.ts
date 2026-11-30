@@ -14,7 +14,7 @@ function check(condition: unknown, message:string): asserts condition {
   if (!condition) throw new Error('Segment calibration '+message);
 }
 
-function archivedLabels(history:Row[], certificates:Certificate[]) {
+export function archivedLabels(history:Row[], certificates:Certificate[]) {
   return history.flatMap(r=>{
     const e=certificates.find(c=>c.previousTrough<r.date && r.date<=c.peak);
     if (!e || r.probability===null) return [];

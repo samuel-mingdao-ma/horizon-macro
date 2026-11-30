@@ -255,6 +255,10 @@ test('leading-indicator refresh preserves both the current comparisons and their
         probabilityChange:null,majorityAlert:null,calibratedAlert:null,levelAlert:null,calibratedLevelAlert:null,
         bandIndex:null,bandN:null,bandPositives:null,bandMeanRaw:null,bandResidualCorrection:null});
     }
+    if (unavailable.highRiskTrial) {
+      Object.assign(unavailable.highRiskTrial.latest,{available:false,probability:null,gatedProbability:null,
+        ungatedProbability:null,allThreeProbability:null,claimsCreditProbability:null,claimsPermitsProbability:null,creditPermitsProbability:null,levelAlert:null,majorityAlert:null,gatedAlert:null});
+    }
     assert.doesNotThrow(() => validateResearchSnapshot(unavailable, snapshot, now));
   }
   if (snapshot.leadingTrial.prospective?.receiptCount) {
@@ -446,6 +450,23 @@ test('yield path simulation checks chronology, proper scores, Monte Carlo counts
     const invalid = structuredClone(snapshot);
     change(invalid);
     assert.throws(() => validateResearchSnapshot(invalid,snapshot,now), /yield path simulation/i);
+  }
+});
+
+test('high-risk evidence reproduces the archived indicators, positive uplift and majority controls', async () => {
+  const {validateResearchSnapshot}=await import('../lib/live-data.ts');
+  const now=new Date(snapshot.meta.generatedAt);
+  for (const mutate of [
+    d=>{delete d.highRiskTrial;},
+    d=>{d.highRiskTrial.months[10].claimsDelta+=10;},
+    d=>{d.highRiskTrial.months[5].highBandN++;},
+    d=>{d.highRiskTrial.observed.rolling120.gatedBrier+=.005;},
+    d=>{d.highRiskTrial.groups.rolling120.quiet.twoVotes++;},
+    d=>{d.highRiskTrial.paired.lost++;},
+  ]) {
+    const changed=structuredClone(snapshot);
+    mutate(changed);
+    assert.throws(()=>validateResearchSnapshot(changed,snapshot,now),/high-risk signal/i);
   }
 });
 

@@ -187,7 +187,7 @@ export default function SegmentCalibration({trial}:{trial?:SegmentTrial}) {
           {latest.bands.map(b=><tr key={b.index}><th scope="row">{bandName(b.lower,b.upper)}</th><td>{b.n}</td><td>{b.positives}</td><td>{b.meanRaw===null?'—':pct(b.meanRaw)}</td><td>{pts(b.correction)}</td></tr>)}</tbody></table></div>
       </details>
       <p className="li-note">Economic inputs use revised data. Twelve-month outcomes overlap, and multiple forecasts can share one recession. The separate seed reuses the same recession episodes. Simulation intervals measure uncertainty from drawing yield paths under this design.</p>
-      <div className="sc-links"><a href={spec.sourceUrl}>NBER announcement chronology</a><a href="#majority">Majority confirmation</a><a href="/api/download?file=segmentdraws">Paired path results CSV</a></div>
+      <div className="sc-links"><a href="#highrisk">Examine high-risk signals</a><a href={spec.sourceUrl}>NBER announcement chronology</a><a href="#majority">Majority confirmation</a><a href="/api/download?file=segmentdraws">Paired path results CSV</a></div>
     </section>
   </article>;
 }
