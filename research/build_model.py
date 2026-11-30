@@ -31,6 +31,8 @@ from pace_trial import build_pace_trial
 from confirmation_trial import build_confirmation_trial
 from curve_legs import build_curve_legs_trial
 from path_calibration import prepare_calibration
+from segment_trial import build_segment_trial
+from turning_releases import load_releases
 from average_trial import build_average_trial
 from majority_trial import build_majority_trial
 from path_simulation import build_path_simulation
@@ -465,6 +467,9 @@ def main():
     snapshot['averageTrial'] = build_average_trial(
         expansion, momentum, legs, daily_calibration, csv_path=ROOT / 'public/data/average-risk.csv',
         draw_csv_path=ROOT / 'public/data/average-draws.csv')
+    snapshot['segmentTrial'] = build_segment_trial(
+        expansion, momentum, legs, daily_calibration, releases=load_releases(refresh, as_of=asof),
+        csv_path=ROOT / 'public/data/segment-calibration.csv', draw_csv_path=ROOT / 'public/data/segment-draws.csv')
     # A compact panel with observation-month sources and issue-month lagged inputs.
     download=panel.copy()
     download.index.name='issue_date'

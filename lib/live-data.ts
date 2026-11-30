@@ -1,3 +1,4 @@
+import { validateSegment } from './segment-calibration-validation.ts';
 import { validateAverage } from './average-risk-validation.ts';
 import { validateMajority } from './majority-validation.ts';
 import { validatePathSimulation } from './path-simulation-validation.ts';
@@ -760,6 +761,7 @@ export function validateResearchSnapshot(candidate: unknown, base: MacroSnapshot
   if (base.pathSimulationTrial) validatePathSimulation(value.pathSimulationTrial, value.jointStressTrial, base.pathSimulationTrial);
   if (base.majorityTrial) validateMajority(value.majorityTrial, value.pathSimulationTrial, value.jointStressTrial, base.majorityTrial);
   if (base.averageTrial) validateAverage(value.averageTrial, value.majorityTrial);
+  if (base.segmentTrial) validateSegment(value.segmentTrial, value.majorityTrial, value.expansionTrial, base.segmentTrial);
   if (base.prospective) {
     const archive=value.prospective;
     if (!archive || archive.protocolVersion!==base.prospective.protocolVersion || archive.chainValid!==true

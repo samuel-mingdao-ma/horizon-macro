@@ -249,6 +249,12 @@ test('leading-indicator refresh preserves both the current comparisons and their
         probabilityChange:null,majorityAlert:null,averageAlert:null,levelAlert:null,averageLevelAlert:null,
         symmetricProbability:null,symmetricLevelAlert:null,symmetricAlert:null});
     }
+    if (unavailable.segmentTrial) {
+      for (const live of [unavailable.segmentTrial.latest,unavailable.segmentTrial.earnedCalibration.latest])
+        Object.assign(live,{available:false,probability:null,calibratedProbability:null,
+        probabilityChange:null,majorityAlert:null,calibratedAlert:null,levelAlert:null,calibratedLevelAlert:null,
+        bandIndex:null,bandN:null,bandPositives:null,bandMeanRaw:null,bandResidualCorrection:null});
+    }
     assert.doesNotThrow(() => validateResearchSnapshot(unavailable, snapshot, now));
   }
   if (snapshot.leadingTrial.prospective?.receiptCount) {
@@ -440,6 +446,25 @@ test('yield path simulation checks chronology, proper scores, Monte Carlo counts
     const invalid = structuredClone(snapshot);
     change(invalid);
     assert.throws(() => validateResearchSnapshot(invalid,snapshot,now), /yield path simulation/i);
+  }
+});
+
+test('segmented calibration checks announcement timing, as-of bins, scoring and paired controls', async () => {
+  const {validateResearchSnapshot} = await import('../lib/live-data.ts');
+  const now = new Date(snapshot.meta.generatedAt);
+  for (const change of [
+    d=>{delete d.segmentTrial;},
+    d=>{d.segmentTrial.spec.announcements.at(-1).announced='2020-04-01';},
+    d=>{d.segmentTrial.months[0].trainingN++;},
+    d=>{d.segmentTrial.latest.bands[0].positives++;},
+    d=>{d.segmentTrial.earnedCalibration.bands[0].active=!d.segmentTrial.earnedCalibration.bands[0].active;},
+    d=>{d.segmentTrial.observed.rolling120.calibratedBrier+=.001;},
+    d=>{d.segmentTrial.paired.gained++;},
+    d=>{d.segmentTrial.replication.seed=d.segmentTrial.spec.seed;},
+  ]) {
+    const invalid = structuredClone(snapshot);
+    change(invalid);
+    assert.throws(()=>validateResearchSnapshot(invalid,snapshot,now),/segment calibration/i);
   }
 });
 

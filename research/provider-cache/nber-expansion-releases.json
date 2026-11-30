@@ -1,0 +1,27 @@
+[
+  {
+    "previousTrough": "1980-07-01",
+    "peak": "1981-07-01",
+    "announced": "1982-01-06"
+  },
+  {
+    "previousTrough": "1982-11-01",
+    "peak": "1990-07-01",
+    "announced": "1991-04-25"
+  },
+  {
+    "previousTrough": "1991-03-01",
+    "peak": "2001-03-01",
+    "announced": "2001-11-26"
+  },
+  {
+    "previousTrough": "2001-11-01",
+    "peak": "2007-12-01",
+    "announced": "2008-12-01"
+  },
+  {
+    "previousTrough": "2009-06-01",
+    "peak": "2020-02-01",
+    "announced": "2020-06-08"
+  }
+]

@@ -45,5 +45,7 @@ python3 research/test_path_calibration.py
 python3 research/test_path_simulation.py
 python3 research/test_majority_trial.py
 python3 research/test_average_trial.py
+python3 research/test_turning_releases.py
+python3 research/test_segment_trial.py
 python3 research/test_curve_stability_receipts.py
 node --test scripts/*.test.mjs

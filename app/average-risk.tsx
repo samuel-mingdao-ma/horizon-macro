@@ -199,7 +199,7 @@ export default function AverageRisk({trial}: {trial?: AverageRiskTrial}) {
       <p>The candidate warns if averaged risk reaches 30% or if its rise below 30% meets the existing pace and yield-curve conditions. In either case a strict majority of the original historical perturbations must also support an alarm. The score-only comparison uses the same probabilities with the previous alarm decisions.</p>
       {latest.available && latest.probability !== null && latest.averageProbability !== null && <p>The {month(latest.issueDate)} issue estimates <strong>{percent(latest.probability, 4)}</strong> on observed yields and <strong>{percent(latest.averageProbability, 4)}</strong> after averaging. Its forecast window runs from {month(latest.forecastStart)} through {month(latest.forecastEnd)}, conditional on expansion at issue. The averaged alarm is <strong>{latest.averageAlert ? 'on' : 'off'}</strong>.</p>}
       <p className="li-note">The second seed draws new Treasury paths for the same historical outcomes. The paired interval measures simulation uncertainty given this sampling method. The two evaluation windows overlap, the economic series include revisions, and earlier research selected the curve rule using these recession episodes.</p>
-      <div className="ar-links"><a href="#majority">Majority confirmation experiment</a><a href="/api/download?file=averagedraws">Paired path results CSV</a></div>
+      <div className="ar-links"><a href="#segmentcal">Calibrate risk using past outcomes</a><a href="#majority">Majority confirmation experiment</a><a href="/api/download?file=averagedraws">Paired path results CSV</a></div>
     </section>
   </article>;
 }

@@ -6,6 +6,8 @@ const files = {
   panel: {path:'panel.csv',type:'text/csv; charset=utf-8'},
   predictions: {path:'predictions.csv',type:'text/csv; charset=utf-8'},
   audit: {path:'alarm-audit.csv',type:'text/csv; charset=utf-8'},
+  segmentcal: {path:'segment-calibration.csv',type:'text/csv; charset=utf-8'},
+  segmentdraws: {path:'segment-draws.csv',type:'text/csv; charset=utf-8'},
   averagerisk: {path:'average-risk.csv',type:'text/csv; charset=utf-8'},
   averagedraws: {path:'average-draws.csv',type:'text/csv; charset=utf-8'},
   majority: {path:'majority-warning.csv',type:'text/csv; charset=utf-8'},
@@ -61,5 +63,5 @@ export async function GET(request: Request) {
     }catch{/* Bundled, dated downloads remain available if the remote source fails. */}
     return Response.redirect(new URL(`/data/${entry.path}`,request.url),303);
   }
-  return Response.json({error:'Choose snapshot, panel, predictions, audit, probability, ledger, ratepath, ratepathreceipts, regimes, regimereceipts, leading, leadingreceipts, weights, weightreceipts, creditdynamics, creditreceipts, expansion, expansionreceipts, momentum, momentumreceipts, confirmation, confirmationreceipts, curvelegs, curvelegsreceipts, stability, stabilityreceipts, jointstress, pathsimulation, majority, majoritydraws, averagerisk, or averagedraws.'},{status:400});
+  return Response.json({error:'Choose snapshot, panel, predictions, audit, probability, ledger, ratepath, ratepathreceipts, regimes, regimereceipts, leading, leadingreceipts, weights, weightreceipts, creditdynamics, creditreceipts, expansion, expansionreceipts, momentum, momentumreceipts, confirmation, confirmationreceipts, curvelegs, curvelegsreceipts, stability, stabilityreceipts, jointstress, pathsimulation, majority, majoritydraws, averagerisk, averagedraws, segmentcal, or segmentdraws.'},{status:400});
 }
