@@ -3,7 +3,8 @@ from pathlib import Path
 import json
 import zipfile
 ROOT = Path(__file__).resolve().parents[1]
-OUTPUT = ROOT / 'public' / 'horizon-source.zip'
+OUTPUT = ROOT / 'archives' / 'horizon-source.zip'
+OUTPUT.parent.mkdir(exist_ok=True)
 EXCLUDE = {'node_modules', '.git', 'dist', '.next', '.vinext', '.wrangler', '.sites-runtime', '__pycache__', '.venv', 'outputs', 'work', '.agents', '.codex'}
 with zipfile.ZipFile(OUTPUT, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
     for path in sorted(ROOT.rglob('*')):

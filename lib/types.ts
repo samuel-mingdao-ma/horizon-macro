@@ -1,3 +1,4 @@
+import type { PermitTaperTrial } from './permit-taper-types';
 import type { HealthyDiscountTrial } from './healthy-discount-types';
 import type { HighRiskDiscountTrial } from './high-risk-discount-types';
 import type { HighRiskTrial } from './high-risk-types';
@@ -25,6 +26,7 @@ export type Snapshot = {
  highRiskTrial?: HighRiskTrial;
  discountTrial?: HighRiskDiscountTrial;
  healthyDiscountTrial?: HealthyDiscountTrial;
+ permitTaperTrial?: PermitTaperTrial;
  segmentTrial?: SegmentTrial;
  averageTrial?: AverageRiskTrial;
  majorityTrial?: MajorityTrial;

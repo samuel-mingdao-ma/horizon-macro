@@ -274,6 +274,14 @@ test('leading-indicator refresh preserves both the current comparisons and their
           'healthyAlert','majoritySupportYes','healthySupportYes'].includes(k)) r[k]=null;
       }
     }
+    if (unavailable.permitTaperTrial) {
+      const r=unavailable.permitTaperTrial.latest;
+      r.available=false;
+      for (const k of Object.keys(r)) {
+        if (k.endsWith('Probability') || k.endsWith('Cut') || ['probability','eligible','levelAlert','majorityAlert',
+          'taperAlert','majoritySupportYes','taperSupportYes'].includes(k)) r[k]=null;
+      }
+    }
     assert.doesNotThrow(() => validateResearchSnapshot(unavailable, snapshot, now));
   }
   if (snapshot.leadingTrial.prospective?.receiptCount) {
@@ -465,6 +473,24 @@ test('yield path simulation checks chronology, proper scores, Monte Carlo counts
     const invalid = structuredClone(snapshot);
     change(invalid);
     assert.throws(() => validateResearchSnapshot(invalid,snapshot,now), /yield path simulation/i);
+  }
+});
+
+test('permit taper validates continuous calendar streaks, graded cuts and paired gates', async () => {
+  const {validateResearchSnapshot}=await import('../lib/live-data.ts');
+  const now=new Date(snapshot.meta.generatedAt);
+  for(const mutate of [
+    d=>{delete d.permitTaperTrial;},
+    d=>{d.permitTaperTrial.months.find(r=>r.contractionMonths>0).contractionMonths++;},
+    d=>{d.permitTaperTrial.months.find(r=>r.horizonCut>0).horizonCut-=.02;},
+    d=>{d.permitTaperTrial.observed.earlier.policies.taper.brier+=.01;},
+    d=>{d.permitTaperTrial.groups.recentQuiet.depthMedian++;},
+    d=>{d.permitTaperTrial.policies.duration.pairedVsHard.gained++;},
+    d=>{d.permitTaperTrial.replication.policies.horizon.gates.jointWithHardGuard.passed++;},
+  ]) {
+    const changed=structuredClone(snapshot);
+    mutate(changed);
+    assert.throws(()=>validateResearchSnapshot(changed,snapshot,now),/permit taper/i);
   }
 });
 

@@ -50,5 +50,6 @@ python3 research/test_segment_trial.py
 python3 research/test_high_risk_trial.py
 python3 research/test_high_risk_discount.py
 python3 research/test_healthy_discount_trial.py
+python3 research/test_permit_taper_trial.py
 python3 research/test_curve_stability_receipts.py
 node --test scripts/*.test.mjs

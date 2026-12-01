@@ -481,3 +481,43 @@ The original joint test holds observed Brier in the full and recent windows, kee
 The permit-only sensitivity improves both full and recent scores against majority on every path and exactly preserves its earlier score. Combining the two-window joint condition with these matched-score constraints yields 5,818 of 20,000 and 1,418 of 5,000 passes. Adding the earlier absolute score ceiling and both earlier false-alarm constraints reduces the original joint counts to 2,765 and 692. Requiring strict same-path Brier improvements in all three windows along with the three-window joint constraints yields zero passes for every tested rule. The weak-only and permit-filtered forecasts express different historical tradeoffs. The first has lower full and recent scores, and the second keeps earlier scores at majority’s level by making no earlier adjustment. These simulations share economic histories, including the recession episodes that motivated the comparison. [Paired simulation evidence](https://horizon-macro-observatory.samel23.chatgpt.site/api/download?file=healthdraws)
 
 As an observed-data check, enumerate all 18 nonconstant monotone Boolean rules on the three healthy-level flags. A rule of this type can only expand eligibility as more indicators become healthy. Five combinations avoid worsening the earlier-period Brier, all through the same earlier score as majority confirmation. Every one requires healthy permit growth. Requiring just healthy permits gives the lowest full and recent Brier among those five. September 2020 had a 57.16% original forecast. All three indicators improved over the prior three months, yet none had reached its healthy level. No new recession began in its twelve-month forecast window. Omitting that one reduction alone costs 0.00121145 on the recent Brier scale against the broader weak-confirmation rule. These 18 comparisons use the observed history and were suggested by inspecting the same cases.
+
+## Tapering the permit-growth discount during a contraction
+
+The high-band entry rule is the same across this experiment. Original onset risk must reach 40%, all three macro direction comparisons must be available and at most one indicator can deteriorate. The binary permit benchmark then discounts risk by 25% if six-month permit growth is nonnegative. The depth experiment restores part of that discount during modest contractions. For a width of five percentage points, its share is one above zero, falls linearly to zero at −5% and stays zero as contractions deepen. Applied risk equals raw risk times one minus the share times 0.25. Widths of 2.5 and 10 percentage points test sensitivity to that slope. One alternative divides the five-point share by the number of consecutive negative observations. A second exploratory alternative multiplies the five-point share by the remaining fraction of a twelve-month forecast horizon, floored at zero. Both duration rules apply the full share at nonnegative growth. The horizon alternative was introduced after inspecting the historical contraction lengths. [Permit discount study](https://horizon-macro-observatory.samel23.chatgpt.site/#permittaper)
+
+For each issue, the six-month growth calculation uses the three-month trailing average of monthly permits at its two-month feature lag. The streak counts consecutive negative six-month growth observations in the complete calendar series. It can span contraction and expansion months and months outside the high-risk evaluation cohort. The four high-risk, weak-breadth 2007 issues correspond to the 12th, 13th, 14th and 16th negative permit-growth observations of a single contraction. May 2006 captured that same contraction at its second negative observation. Its twelve-month onset window ended before the January 2008 recession.
+
+| Issue | Permit growth | Consecutive negative readings | Subsequent twelve-month outcome |
+| --- | ---: | ---: | --- |
+| August 1995 | −7.21% | 7 | Quiet |
+| May 2006 | −3.20% | 2 | Quiet |
+| March 2007 | −13.30% | 12 | January 2008 onset |
+| April 2007 | −9.16% | 13 | January 2008 onset |
+| May 2007 | −6.23% | 14 | January 2008 onset |
+| July 2007 | −4.22% | 16 | January 2008 onset |
+| September 2020 | −7.72% | 5 | Quiet |
+| April 2023 | −11.54% | 9 | Quiet |
+| May 2024 | −1.31% | 1 | Quiet |
+| June 2024 | −3.16% | 2 | Quiet |
+| July 2024 | −5.01% | 3 | Quiet |
+| August 2024 | −4.80% | 4 | Quiet |
+| October 2024 | −4.76% | 6 | Quiet |
+| December 2024 | −3.44% | 8 | Quiet |
+
+The recent eight excluded quiet issues cluster into three permit-growth contractions, six of the eight coming from the 2024 spell. Their median decline is 4.78% and median duration 4.5 observations. The four 2007 cases have a median decline of 7.69% and duration of 13.5 observations. Five recent magnitudes fall inside the 2007 range and three of the four 2007 magnitudes fall inside the recent range. The observed duration ranges are disjoint. These comparisons use revised source levels and overlapping outcome windows. [Monthly rates, streaks and forecasts](https://horizon-macro-observatory.samel23.chatgpt.site/api/download?file=permittaper)
+
+| Discount policy | Full Brier | Recent Brier | Earlier Brier | Original joint / 20,000 | With matched hard-rule gains and earlier protection / 20,000 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Majority | 0.09306819 | 0.14934614 | 0.06900733 | 2,108 | 0 |
+| Weak confirmation, independent of permits level | 0.08664097 | 0.12432342 | 0.07053036 | 5,818 | 0 |
+| Binary permit sign | 0.08823708 | 0.13321514 | 0.06900733 | 5,818 | 0 |
+| 2.5-point taper | 0.08806128 | 0.13262814 | 0.06900733 | 5,818 | 5,818 |
+| 5-point taper | 0.08769607 | 0.13148120 | 0.06897634 | 5,818 | 5,006 |
+| 10-point taper | 0.08702533 | 0.12863315 | 0.06923649 | 5,818 | 0 |
+| 5-point taper divided by streak | 0.08785611 | 0.13205478 | 0.06895957 | 5,818 | 5,006 |
+| 5-point taper with twelve-month fade | 0.08777496 | 0.13187219 | 0.06892180 | 5,818 | 5,818 |
+
+The stricter last column keeps the original joint conditions, requires strictly lower Brier than both majority and the binary permit rule on the same path in both the full and recent periods, and requires earlier Brier to be no worse than matched majority. Earlier majority and binary permit scores coincide throughout these paths. At 25.03% the five-point rule misses that 29.09% reference. Earlier Brier improves on 17,144 paths and worsens on 2,856. The twelve-month fade improves earlier Brier on those same 17,144 paths and ties the remaining 2,856. All 20,000 paths improve full and recent Brier relative to the binary rule. The guarded pass counts on 5,000 fresh draws are 1,200 for the five-point rule (24.00%) and 1,418 for the twelve-month fade (28.36%). The second seed shares the same realized recessions. Both the full and recent raw observed Brier limits pass under these policies on every path. This leaves an identical ceiling of 5,818 paths for the earlier joint test because their warning decisions coincide.
+
+The narrow taper adjusts one of the eight recent quiet issues and leaves earlier scores untouched. The five-point rule partially restores five recent discounts. In the earlier window it adjusts just May 2006 and July 2007. Its observed Brier improvement of 0.00003099 in that window turns into a deterioration of 0.00007111 if May 2006 is omitted. Omitting July 2007 leaves an improvement of 0.00010221. The twelve-month fade keeps the July 2007 risk at its original 45.11% while reducing May 2006 from 40.45% to 37.42%. Removing May 2006 eliminates its entire earlier gain. On the original 20,000 paths, adding a third absolute Brier and false-warning window gives 3,070 five-point and 4,018 horizon-fade passes. Also requiring all three Briers to improve over matched majority gives 2,826 and 3,598. On observed rates both policies keep the May 2000 warning eleven months before onset, against ten months for the raw level rule, and the full/recent false-warning counts of 66 and 39. [Paired simulation records](https://horizon-macro-observatory.samel23.chatgpt.site/api/download?file=permittaperdraws)

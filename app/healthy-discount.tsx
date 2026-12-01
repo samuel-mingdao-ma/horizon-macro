@@ -210,7 +210,7 @@ export default function HealthyDiscount({trial}:{trial?:HealthyDiscountTrial}) {
         :<p>The {month(live.issueDate)} issue is awaiting the economic inputs needed to estimate risk for {month(live.forecastStart)}–{month(live.forecastEnd)}.</p>}
       <p>The screen applies a 25% relative cut only at raw risk of at least 40%, with complete readings and at most one direction worsening over three months. It compares the levels at that issue with zero. At zero, each indicator meets its own threshold. These thresholds describe non-rising claims, credit conditions at or below their index reference and non-contracting permits. They are research definitions.</p>
       <p>All dated inputs use a two-month lag. Each simulated Treasury history uses its own repriced raw probability for eligibility. Economic readings use revised data. The 2007 cases and recent quiet months motivated this comparison, and repeated simulations retain the same small set of recessions.</p>
-      <nav className="hf-links" aria-label="Economic level research evidence"><a href="#discount">Previous discount study</a><a href="#majority">Majority warning benchmark</a><a href="/api/download?file=healthdraws">Paired simulation paths CSV</a></nav>
+      <nav className="hf-links" aria-label="Economic level research evidence"><a href="#permittaper">Test contraction depth and duration</a><a href="#discount">Previous discount study</a><a href="#majority">Majority warning benchmark</a><a href="/api/download?file=healthdraws">Paired simulation paths CSV</a></nav>
     </section>
   </article>;
 }
