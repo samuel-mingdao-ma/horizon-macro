@@ -266,6 +266,14 @@ test('leading-indicator refresh preserves both the current comparisons and their
         'levelAlert','majorityAlert','discountLevelAlert','discountPointAlert','discountAlert','lightAlert','deepAlert','smoothAlert',
         'majoritySupportYes','discountSupportYes']) live[key]=null;
     }
+    if (unavailable.healthyDiscountTrial) {
+      const r=unavailable.healthyDiscountTrial.latest;
+      r.available=false;
+      for (const k of Object.keys(r)) {
+        if (k.endsWith('Probability') || ['probability','eligible','healthyEligible','levelAlert','majorityAlert',
+          'healthyAlert','majoritySupportYes','healthySupportYes'].includes(k)) r[k]=null;
+      }
+    }
     assert.doesNotThrow(() => validateResearchSnapshot(unavailable, snapshot, now));
   }
   if (snapshot.leadingTrial.prospective?.receiptCount) {
@@ -457,6 +465,23 @@ test('yield path simulation checks chronology, proper scores, Monte Carlo counts
     const invalid = structuredClone(snapshot);
     change(invalid);
     assert.throws(() => validateResearchSnapshot(invalid,snapshot,now), /yield path simulation/i);
+  }
+});
+
+test('level-screened discounts reproduce disjoint scoring windows, same-path guards and health rules', async () => {
+  const {validateResearchSnapshot}=await import('../lib/live-data.ts');
+  const now=new Date(snapshot.meta.generatedAt);
+  for (const mutate of [
+    d=>{delete d.healthyDiscountTrial;},
+    d=>{const r=d.healthyDiscountTrial.months.find(m=>m.eligible); r.healthyCount++;},
+    d=>{d.healthyDiscountTrial.observed.earlier.policies.permits.brier+=.01;},
+    d=>{d.healthyDiscountTrial.levelFrontier.earlierSafe++;},
+    d=>{d.healthyDiscountTrial.replication.policies.creditPermits.gates.jointWithEarlierGuard.passed++;},
+    d=>{d.healthyDiscountTrial.policies.healthy.pairedVsDiscount.lost++;},
+  ]) {
+    const changed=structuredClone(snapshot);
+    mutate(changed);
+    assert.throws(()=>validateResearchSnapshot(changed,snapshot,now),/signal health study/i);
   }
 });
 

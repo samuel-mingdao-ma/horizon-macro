@@ -33,6 +33,7 @@ from curve_legs import build_curve_legs_trial
 from path_calibration import prepare_calibration
 from high_risk_trial import build_high_risk_trial
 from high_risk_discount import build_high_risk_discount
+from healthy_discount_trial import build_healthy_discount_trial
 from segment_trial import build_segment_trial
 from turning_releases import load_releases
 from average_trial import build_average_trial
@@ -482,6 +483,10 @@ def main():
         expansion, momentum, legs, confirmation, daily_calibration, signal_panel=signal_panel,
         csv_path=ROOT / 'public/data/high-risk-discount.csv',
         draw_csv_path=ROOT / 'public/data/high-risk-discount-draws.csv')
+    snapshot['healthyDiscountTrial'] = build_healthy_discount_trial(
+        expansion, momentum, legs, confirmation, daily_calibration, signal_panel=signal_panel,
+        csv_path=ROOT / 'public/data/healthy-discount.csv',
+        draw_csv_path=ROOT / 'public/data/healthy-discount-draws.csv')
     # A compact panel with observation-month sources and issue-month lagged inputs.
     download=panel.copy()
     download.index.name='issue_date'

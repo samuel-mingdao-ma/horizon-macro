@@ -205,7 +205,7 @@ export default function HighRiskDiscount({trial}:{trial?:HighRiskDiscountTrial})
         :<p>The {month(live.issueDate)} forecast for {month(live.forecastStart)}–{month(live.forecastEnd)} is awaiting the inputs needed to score the issue.</p>}
       <p>Compare the latest available economic reading with its value three months earlier. Rising 12-month growth in initial claims, tighter NFCI credit conditions and slowing six-month growth in housing permits each count once. Economic signals enter with a two-month lag. A missing comparison keeps the original forecast.</p>
       <p>On each simulated yield history, the study reprices all four monthly inputs using the signals dated to each month. It recomputes the level alarm, the below-30% rising-risk test and confirmation by a strict majority of eligible historical paths. The two seeds perturb the same economic history. Revised inputs, overlapping twelve-month outcomes and the small number of recession episodes limit what these results establish about future accuracy.</p>
-      <nav className="hd-links" aria-label="Discount research evidence"><a href="#highrisk">High-risk signal comparison</a><a href="#majority">Majority benchmark</a><a href="/api/download?file=discountdraws">Paired path results CSV</a></nav>
+      <nav className="hd-links" aria-label="Discount research evidence"><a href="#health">Compare healthy signal levels</a><a href="#highrisk">High-risk signal comparison</a><a href="#majority">Majority benchmark</a><a href="/api/download?file=discountdraws">Paired path results CSV</a></nav>
     </section>
   </article>;
 }
