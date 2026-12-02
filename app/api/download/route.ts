@@ -8,6 +8,9 @@ const files = {
   audit: {path:'alarm-audit.csv',type:'text/csv; charset=utf-8'},
   permittaper: {path:'permit-taper.csv',type:'text/csv; charset=utf-8'},
   permittaperdraws: {path:'permit-taper-draws.csv',type:'text/csv; charset=utf-8'},
+  spellwalk: {path:'spell-walk.csv',type:'text/csv; charset=utf-8'},
+  spellwalkfolds: {path:'spell-walk-folds.csv',type:'text/csv; charset=utf-8'},
+  spellwalkdraws: {path:'spell-walk-draws.csv',type:'text/csv; charset=utf-8'},
   health: {path:'healthy-discount.csv',type:'text/csv; charset=utf-8'},
   healthdraws: {path:'healthy-discount-draws.csv',type:'text/csv; charset=utf-8'},
   discount: {path:'high-risk-discount.csv',type:'text/csv; charset=utf-8'},
@@ -71,5 +74,5 @@ export async function GET(request: Request) {
     }catch{/* Bundled, dated downloads remain available if the remote source fails. */}
     return Response.redirect(new URL(`/data/${entry.path}`,request.url),303);
   }
-  return Response.json({error:'Choose snapshot, panel, predictions, audit, probability, ledger, ratepath, ratepathreceipts, regimes, regimereceipts, leading, leadingreceipts, weights, weightreceipts, creditdynamics, creditreceipts, expansion, expansionreceipts, momentum, momentumreceipts, confirmation, confirmationreceipts, curvelegs, curvelegsreceipts, stability, stabilityreceipts, jointstress, pathsimulation, majority, majoritydraws, averagerisk, averagedraws, segmentcal, segmentdraws, highrisk, highriskdraws, discount, discountdraws, health, healthdraws, permittaper, or permittaperdraws.'},{status:400});
+  return Response.json({error:`Choose one of: snapshot, probability, ${Object.keys(files).join(', ')}.`},{status:400});
 }

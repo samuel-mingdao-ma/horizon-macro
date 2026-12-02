@@ -6,6 +6,12 @@ An updating quantitative research website that asks: **What do the Treasury curv
 
 HORIZON combines public Federal Reserve data, interpretable models, chronological validation, an interactive **Alarm Lab**, and frozen prospective forecast receipts. Its central finding is useful precisely because the proposed credit interaction did not cure the historical false alarm. It is a student research project, not an official Federal Reserve forecast. The website is publicly accessible; its source and refresh history are available on GitHub.
 
+## Can a permit discount be learned before a housing contraction?
+
+The rolling study freezes the discount on the first negative permit reading in each contraction. It learns from earlier completed contractions only after their forecast windows have elapsed and the relevant NBER peak announcements are public. Each simulated interest-rate history repeats this selection independently. The page compares the rolling forecasts with the hard permit screen and the prior twelve-month cutoff, including an earlier sample that excludes May 2006. [Explore the rolling test](https://horizon-macro-observatory.samel23.chatgpt.site/#spellwalk)
+
+The April 2006 selection had 41 certified earlier monthly forecasts. Only August 1995 assigned different probabilities across candidate discounts. A second, exploratory rule waits for two earlier contractions that distinguish the candidates. The published evidence includes the forecast issued in each month, the choices available at each contraction’s start and the paired outcomes of both simulation batches. [Month-level forecasts](https://horizon-macro-observatory.samel23.chatgpt.site/api/download?file=spellwalk) · [Contraction folds](https://horizon-macro-observatory.samel23.chatgpt.site/api/download?file=spellwalkfolds) · [Simulated paths](https://horizon-macro-observatory.samel23.chatgpt.site/api/download?file=spellwalkdraws)
+
 ## Does the duration of a housing contraction change the forecast?
 
 The existing permit condition withholds a recession-risk discount whenever six-month permit growth falls below zero. Eight recent quiet forecasts failed this condition. Their underlying contractions lasted one to nine monthly readings. The four forecasts before the 2008 recession came after twelve to sixteen consecutive negative readings. The magnitudes overlap. Permit declines in five of the eight recent cases fall inside the 2007 range. [Compare the contraction histories](https://horizon-macro-observatory.samel23.chatgpt.site/#permittaper)

@@ -1,4 +1,5 @@
 import { validatePermitTaper } from './permit-taper-validation.ts';
+import { validateSpellWalk } from './spell-walk-validation.ts';
 import { validateHealthyDiscount } from './healthy-discount-validation.ts';
 import { validateDiscount } from './high-risk-discount-validation.ts';
 import { validateHighRisk } from './high-risk-validation.ts';
@@ -770,6 +771,7 @@ export function validateResearchSnapshot(candidate: unknown, base: MacroSnapshot
   if (base.discountTrial) validateDiscount(value.discountTrial,value);
   if (base.healthyDiscountTrial) validateHealthyDiscount(value.healthyDiscountTrial,value);
   if (base.permitTaperTrial) validatePermitTaper(value.permitTaperTrial,value);
+  if (base.spellWalkTrial) validateSpellWalk(value.spellWalkTrial,value);
   if (base.prospective) {
     const archive=value.prospective;
     if (!archive || archive.protocolVersion!==base.prospective.protocolVersion || archive.chainValid!==true

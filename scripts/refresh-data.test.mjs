@@ -282,6 +282,10 @@ test('leading-indicator refresh preserves both the current comparisons and their
           'taperAlert','majoritySupportYes','taperSupportYes'].includes(k)) r[k]=null;
       }
     }
+    if (unavailable.spellWalkTrial) {
+      const live=unavailable.spellWalkTrial.latest;
+      for (const key of ['probability','hardProbability','horizonProbability','walkProbability','refitProbability','confirmedProbability','confirmedRefitProbability','walkAlert','levelAlert']) live[key]=null;
+    }
     assert.doesNotThrow(() => validateResearchSnapshot(unavailable, snapshot, now));
   }
   if (snapshot.leadingTrial.prospective?.receiptCount) {
@@ -473,6 +477,25 @@ test('yield path simulation checks chronology, proper scores, Monte Carlo counts
     const invalid = structuredClone(snapshot);
     change(invalid);
     assert.throws(() => validateResearchSnapshot(invalid,snapshot,now), /yield path simulation/i);
+  }
+});
+
+test('rolling permit test enforces whole prior spells, frozen forecasts, omitted-month scores and the path ceiling', async () => {
+  const {validateResearchSnapshot}=await import('../lib/live-data.ts');
+  const now=new Date(snapshot.meta.generatedAt);
+  for (const corruption of [
+    d=>{delete d.spellWalkTrial;},
+    d=>{const f=d.spellWalkTrial.folds.find(x=>x.trainingMonths>0); f.lastTrainingKnown=f.start;},
+    d=>{const f=d.spellWalkTrial.folds.find(x=>x.chosen!=='hard'); f.chosen='hard';f.selectedWidth=0;},
+    d=>{d.spellWalkTrial.months.find(r=>r.spellStart).spellStart=null;},
+    d=>{d.spellWalkTrial.observed.earlierWithoutMay2006.walkBrier+=.002;},
+    d=>{d.spellWalkTrial.observed.rolling120.refitBrier+=.002;},
+    d=>{d.spellWalkTrial.replication.ceilingShortfall++;},
+    d=>{d.spellWalkTrial.folds.at(-1).informativeSpells++;},
+  ]) {
+    const changed=structuredClone(snapshot);
+    corruption(changed);
+    assert.throws(()=>validateResearchSnapshot(changed,snapshot,now),/rolling permit test/i);
   }
 });
 

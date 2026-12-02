@@ -199,6 +199,7 @@ export default function PermitTaper({trial}:{trial?:PermitTaperTrial}) {
   return <article className="li-research pt-view">
     <header className="li-title"><div><h1>{title}</h1><p>Can shallow or short-lived housing weakness earn a partial discount while deeper, longer contractions keep the original recession forecast?</p></div>
       <a className="li-download" href="/api/download?file=permittaper"><Download size={16} aria-hidden="true"/>Monthly permit evidence</a></header>
+    <a className="li-download" href="#spellwalk">See how the discount performs on the next permit contraction</a>
     <Evidence trial={trial}/><JointGates trial={trial}/><Accuracy trial={trial}/><ObservedWidthCheck months={trial.months}/><DiscountExample/><Warnings trial={trial}/>
     <section className="li-section"><h2>Current forecast and scope</h2>
       {live.available&&live.probability!==null&&live.taperProbability!==null?<p>The {month(live.issueDate)} expansion-conditional forecast covers {month(live.forecastStart)}–{month(live.forecastEnd)}. Original risk is <strong>{risk(live.probability)}</strong> and the primary taper gives <strong>{risk(live.taperProbability)}</strong>. The issue uses {month(live.featureDate)} permit growth of {live.permitGrowth6===null?'unavailable':signed(live.permitGrowth6)+'%'}. Its relative cut is {risk(live.taperCut)} and the confirmed warning is {live.taperAlert?'on':'off'}.</p>:
