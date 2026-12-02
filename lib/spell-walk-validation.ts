@@ -3,7 +3,8 @@ import {tally} from './majority-validation.ts';
 
 const widths = {hard:0, narrow:2.5, taper:5, wide:10} as const;
 type Choice = keyof typeof widths;
-const choices = Object.keys(widths) as Choice[];
+export const permitChoices = Object.keys(widths) as Choice[];
+const choices = permitChoices;
 const periods = ['all','rolling120','earlier','earlierWithoutMay2006'] as const;
 const omitted = '2006-05-01';
 function check(ok:unknown, reason:string):asserts ok {
@@ -19,12 +20,17 @@ function month(date:string,offset:number,day=1) {
 const newest=(dates:string[])=>dates.length?dates.sort().at(-1)!:null;
 type Pair={r:Row;old:Row};
 
+export function permitLossDifferences(rows:Row[]) {
+  return choices.map(c=>rows.reduce((s,r)=>s+(r[c+'Probability']-r.hardProbability)*(r[c+'Probability']+r.hardProbability-2*r.target),0));
+}
+export function preferredPermitSchedule(values:number[]) {
+  return choices[values.indexOf(Math.min(...values))];
+}
+
 function validateFolds(folds:Row[],pairs:Pair[],releases:Row[]) {
   check(Array.isArray(folds) && folds.length>0,'lost its chronological folds');
   const prior:Row[]=[];
   const expected=new Map<string,{chosen:Choice;refit:Choice;confirmed:Choice;confirmedRefit:Choice;informative:number;months:number;spells:number}>();
-  const scores=(rows:Row[])=>choices.map(c=>rows.reduce((s,r)=>s+(r[c+'Probability']-r.hardProbability)*(r[c+'Probability']+r.hardProbability-2*r.target),0));
-  const best=(values:number[])=>choices[values.indexOf(Math.min(...values))];
   for (const f of folds) {
     const last=prior.at(-1);
     check(typeof f.start==='string' && f.start<=f.observedThrough && (f.end===null || f.end===f.observedThrough) &&
@@ -41,13 +47,13 @@ function validateFolds(folds:Row[],pairs:Pair[],releases:Row[]) {
     check(f.trainingSpells===training.length && f.trainingMonths===trainRows.length &&
       f.lastTrainingKnown===newest(training.map(p=>p.knownFrom)) && f.lastTrainingEnd===newest(training.map(p=>p.end)),
       'used a future confirmation or an unfinished training spell');
-    const losses=scores(trainRows), chosen=best(losses);
+    const losses=permitLossDifferences(trainRows), chosen=preferredPermitSchedule(losses);
     check(f.chosen===chosen && f.selectedWidth===widths[chosen],'used a taper other than the past-loss minimum');
     for(const [i,c] of choices.entries()) check(sameProbability(f.trainingDifferences?.[c],trainRows.length?losses[i]/trainRows.length:null),'changed its training losses');
     const changed=own.filter(({r,old})=>r.walkProbability!==old.hardProbability);
-    check(f.changedVsHard===changed.length && sameProbability(f.scoredChangeVsHard,own.length?scores(own.map(p=>p.old))[choices.indexOf(chosen)]/own.length:null),'changed the held-out fold score');
+    check(f.changedVsHard===changed.length && sameProbability(f.scoredChangeVsHard,own.length?permitLossDifferences(own.map(p=>p.old))[choices.indexOf(chosen)]/own.length:null),'changed the held-out fold score');
     const informative=(dropMay:boolean)=>training.filter(p=>p.rows.some((r:Row)=>(!dropMay||r.date!==omitted) && choices.some(c=>r[c+'Probability']!==r.hardProbability))).length;
-    const count=informative(false), refit=best(scores(trainRows.filter(r=>r.date!==omitted)));
+    const count=informative(false), refit=preferredPermitSchedule(permitLossDifferences(trainRows.filter(r=>r.date!==omitted)));
     const confirmed=count>=2?chosen:'hard', confirmedRefit=informative(true)>=2?refit:'hard';
     check(f.informativeSpells===count && f.confirmedChosen===confirmed,'changed the two-spell evidence requirement');
     expected.set(f.start,{chosen,refit,confirmed,confirmedRefit,informative:count,months:trainRows.length,spells:training.length});

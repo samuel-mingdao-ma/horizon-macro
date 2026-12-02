@@ -290,6 +290,10 @@ test('leading-indicator refresh preserves both the current comparisons and their
       const live=unavailable.bandConfirmationTrial.latest;
       for (const key of ['probability','rawProbability','levelAlert','baseAlert','primaryAlert','inBand','primaryVeto']) live[key]=null;
     }
+    if (unavailable.multiSpellTrial) {
+      const current=unavailable.multiSpellTrial.latest;
+      for (const k of ['probability','rawProbability','hardProbability','oldRefitProbability','withMayProbability','alert','priorAlert','levelAlert']) current[k]=null;
+    }
     assert.doesNotThrow(() => validateResearchSnapshot(unavailable, snapshot, now));
   }
   if (snapshot.leadingTrial.prospective?.receiptCount) {
@@ -481,6 +485,23 @@ test('yield path simulation checks chronology, proper scores, Monte Carlo counts
     const invalid = structuredClone(snapshot);
     change(invalid);
     assert.throws(() => validateResearchSnapshot(invalid,snapshot,now), /yield path simulation/i);
+  }
+});
+
+test('multi-spell discounts enforce the training omission, equal votes and paired score gates', async () => {
+  const {validateResearchSnapshot}=await import('../lib/live-data.ts');
+  const now=new Date(snapshot.meta.generatedAt);
+  for(const mutate of [
+    t=>{delete t.multiSpellTrial;},
+    t=>{t.multiSpellTrial.influence.lossChangeVsHard.taper+=.02;},
+    t=>{t.multiSpellTrial.folds.find(f=>f.informativeSpells>=2).votes.wide++;},
+    t=>{t.multiSpellTrial.months[0].probability+=.005;},
+    t=>{t.multiSpellTrial.observed.allWithoutMay2006.n++;},
+    t=>{t.multiSpellTrial.replication.pairedVsOldRefit.gained++;},
+  ]) {
+    const data=structuredClone(snapshot);
+    mutate(data);
+    assert.throws(()=>validateResearchSnapshot(data,snapshot,now),/multi-spell discount/i);
   }
 });
 

@@ -6,6 +6,12 @@ An updating quantitative research website that asks: **What do the Treasury curv
 
 HORIZON combines public Federal Reserve data, interpretable models, chronological validation, an interactive **Alarm Lab**, and frozen prospective forecast receipts. Its central finding is useful precisely because the proposed credit interaction did not cure the historical false alarm. It is a student research project, not an official Federal Reserve forecast. The website is publicly accessible; its source and refresh history are available on GitHub.
 
+## Can the permit discount survive removing May 2006?
+
+The cross-spell study drops the May 2006 forecast outcome from every discount fit. At the start of each new permit contraction, each earlier certified contraction with usable evidence chooses a discount schedule using its own forecast errors. When at least two contractions can distinguish the schedules, their recommended probabilities receive equal weight. The study traces the influence of the omitted month, shows which contractions determined each forecast and replays the existing 30% alert confirmation on the original two sets of simulated Treasury paths. [Explore the study](https://horizon-macro-observatory.samel23.chatgpt.site/#multispell)
+
+The data include the forecasts issued each month, the contraction-by-contraction training evidence and the outcome of each joint test. [Monthly forecasts](https://horizon-macro-observatory.samel23.chatgpt.site/api/download?file=multispell) · [Training by contraction](https://horizon-macro-observatory.samel23.chatgpt.site/api/download?file=multispellfolds) · [Paired simulation paths](https://horizon-macro-observatory.samel23.chatgpt.site/api/download?file=multispelldraws)
+
 ## Which near-threshold recession warnings need a second signal?
 
 The warning study keeps the rolling permit model’s monthly probabilities and checks existing alerts with issued risk from 30% to just below 32%. It compares building permits, initial jobless claims and credit with the readings three months earlier. Two of the three signals must have worsened. Existing momentum alerts below 30% keep their independent confirmation. [Open the study](https://horizon-macro-observatory.samel23.chatgpt.site/#bandconfirm)
