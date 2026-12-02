@@ -55,6 +55,7 @@ export type SpellWalkTrial = {
     chosen: SpellChoice;
     hardProbability: number;
     walkProbability: number;
+    confirmedProbability: number;
   }[];
   latest: {
     issueDate: string;

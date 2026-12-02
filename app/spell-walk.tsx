@@ -115,6 +115,9 @@ function Accuracy({trial}: {trial: SpellWalkTrial}) {
 }
 
 function TwoSpellCheck({trial}: {trial: SpellWalkTrial}) {
+  const changed = trial.months.filter(m => m.confirmedProbability !== m.hardProbability);
+  const starts = [...new Set(changed.map(m => m.spellStart).filter((s): s is string => s !== null))];
+  const onsetMonths = changed.filter(m => m.target === 1).length;
   return <section className="li-section">
     <h2>Waiting for a second informative contraction</h2>
     <p>This exploratory check was added after inspecting the sparse training evidence before 2007. Keep the hard screen until two earlier certified contractions have each produced a forecast on which the candidate widths disagree. Then choose the lowest-loss width and freeze it as before.</p>
@@ -127,6 +130,7 @@ function TwoSpellCheck({trial}: {trial: SpellWalkTrial}) {
         })}</tbody>
       </table>
     </div>
+    {changed.length>0 && <p>Compared with the hard screen, the two-spell rule changed <strong>{changed.length} monthly forecasts</strong> across {starts.length===1 ? 'one contraction beginning in '+month(starts[0]) : starts.length+' contractions'}. Of those forecasts, {changed.length-onsetMonths} were followed by a year without a recession onset and {onsetMonths} preceded an onset.</p>}
     <p>Removing May 2006 from training as well gives a two-spell Brier of <strong>{score(trial.observed.all.confirmedRefitBrier)}</strong> over the full sample and <strong>{score(trial.observed.rolling120.confirmedRefitBrier)}</strong> over the recent decade. The refitted rule passes all conditions on {number(trial.primary.gates.confirmedRefitJoint.passed)} primary and {number(trial.replication.gates.confirmedRefitJoint.passed)} second-seed paths.</p>
   </section>;
 }

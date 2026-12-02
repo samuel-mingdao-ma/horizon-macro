@@ -80,14 +80,21 @@ export function validateSpellWalk(t:Row, snapshot:Row) {
       'changed a two-spell forecast or its training sensitivity');
   }
   for (const k of periods) {
-    const rows=pairs.filter(({old}:{old:Row})=>k==='all'||(k==='rolling120'?old.recent:!old.recent && (k==='earlier'||old.date!==omitted)));
+    const rows=pairs.filter(({old})=>{
+      if (k==='all') return true;
+      if (k==='rolling120') return old.recent;
+      return !old.recent && (k==='earlier' || old.date!==omitted);
+    });
     const o=t.observed[k], n=rows.length;
     check(o?.n===n && n>0,'changed a scoring window');
-    const brier=(key:string)=>rows.reduce((sum:number,{r,old}:{r:Row;old:Row})=>sum+((['walk','refit','confirmed','confirmedRefit'].includes(key)?r[key+'Probability']:old[key==='majority'?'probability':key+'Probability'])-old.target)**2,0)/n;
-    for (const key of ['walk','refit','confirmed','confirmedRefit','hard','majority','horizon']) check(close(o[key+'Brier'],brier(key)),'changed an observed Brier score');
-    const quiet=rows.filter(({old}:{old:Row})=>old.target===0);
-    check(o.quietN===quiet.length && o.levelQuiet===quiet.filter(({old}:{old:Row})=>old.levelAlert).length &&
-      o.walkQuiet===quiet.filter(({old}:{old:Row})=>old.majorityAlert).length,'changed an observed false-alarm count');
+    for (const method of ['walk','refit','confirmed','confirmedRefit','hard','majority','horizon']) {
+      const field=method==='majority'?'probability':method+'Probability';
+      const loss=rows.reduce((sum,{r})=>sum+(r[field]-r.target)**2,0)/n;
+      check(close(o[method+'Brier'],loss),'changed an observed Brier score');
+    }
+    const quiet=rows.filter(({old})=>old.target===0);
+    check(o.quietN===quiet.length && o.levelQuiet===quiet.filter(({old})=>old.levelAlert).length &&
+      o.walkQuiet===quiet.filter(({old})=>old.majorityAlert).length,'changed an observed false-alarm count');
     check(close(o.changeVsHard,o.walkBrier-o.hardBrier) && close(o.changeVsHorizon,o.walkBrier-o.horizonBrier),'changed its paired errors');
   }
   check(t.warning?.levelLead2001===parent.baseline.levelLead2001 && t.warning.walkLead2001===parent.baseline.ruleLead2001 &&

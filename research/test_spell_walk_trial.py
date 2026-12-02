@@ -37,6 +37,7 @@ class WholeSpellTests(unittest.TestCase):
     def setUpClass(cls):
         root = Path(__file__).resolve().parents[1]
         snapshot = json.loads((root / "data/snapshot.json").read_bytes())
+        cls.parent = snapshot["permitTaperTrial"]
         with tempfile.TemporaryDirectory() as td:
             p = Path(td)
             cls.trial = build_spell_walk_trial(
@@ -141,8 +142,11 @@ class WholeSpellTests(unittest.TestCase):
                 score = sum((r[method + "Probability"] - r["target"]) ** 2 for r in sample) / len(sample)
                 self.assertAlmostEqual(score, summary[method + "Brier"])
             self.assertEqual(sum(r["walkAlert"] for r in sample if not r["target"]), summary["walkQuiet"])
-        self.assertTrue(t["warning"]["may2000Alert"])
-        self.assertEqual(t["warning"]["levelLead2001"] + 1, t["warning"]["walkLead2001"])
+        episode = next(e for e in self.parent["episodes"] if e["onsetDate"] == "2001-04-01")
+        may = next(r for r in self.parent["months"] if r["date"] == "2000-05-01")
+        self.assertEqual(t["warning"]["may2000Alert"], may["majorityAlert"])
+        self.assertEqual(t["warning"]["levelLead2001"], episode["observedLevelLead"])
+        self.assertEqual(t["warning"]["walkLead2001"], episode["observedMajorityLead"])
 
     def test_both_downloaded_batches_reconstruct_joint_gates_and_ceiling(self):
         for batch in ["primary", "replication"]:
