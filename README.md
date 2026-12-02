@@ -6,6 +6,12 @@ An updating quantitative research website that asks: **What do the Treasury curv
 
 HORIZON combines public Federal Reserve data, interpretable models, chronological validation, an interactive **Alarm Lab**, and frozen prospective forecast receipts. Its central finding is useful precisely because the proposed credit interaction did not cure the historical false alarm. It is a student research project, not an official Federal Reserve forecast. The website is publicly accessible; its source and refresh history are available on GitHub.
 
+## Which near-threshold recession warnings need a second signal?
+
+The warning study keeps the rolling permit model’s monthly probabilities and checks existing alerts with issued risk from 30% to just below 32%. It compares building permits, initial jobless claims and credit with the readings three months earlier. Two of the three signals must have worsened. Existing momentum alerts below 30% keep their independent confirmation. [Open the study](https://horizon-macro-observatory.samel23.chatgpt.site/#bandconfirm)
+
+The interactive ranking shows which quiet months turn into false alarms under small Treasury yield changes. It also shows how often withholding just one month would restore the error limits. Both simulation batches replay the warnings and probabilities on the same paths, with alternative bands, recession-by-recession lead times and a test that removes May 2006 from discount training. [Monthly forecasts and false-alarm attribution](https://horizon-macro-observatory.samel23.chatgpt.site/api/download?file=bandconfirm) · [Paired path results](https://horizon-macro-observatory.samel23.chatgpt.site/api/download?file=bandconfirmdraws)
+
 ## Can a permit discount be learned before a housing contraction?
 
 The rolling study freezes the discount on the first negative permit reading in each contraction. It learns from earlier completed contractions only after their forecast windows have elapsed and the relevant NBER peak announcements are public. Each simulated interest-rate history repeats this selection independently. The page compares the rolling forecasts with the hard permit screen and the prior twelve-month cutoff, including an earlier sample that excludes May 2006. [Explore the rolling test](https://horizon-macro-observatory.samel23.chatgpt.site/#spellwalk)

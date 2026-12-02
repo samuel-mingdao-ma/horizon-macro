@@ -286,6 +286,10 @@ test('leading-indicator refresh preserves both the current comparisons and their
       const live=unavailable.spellWalkTrial.latest;
       for (const key of ['probability','hardProbability','horizonProbability','walkProbability','refitProbability','confirmedProbability','confirmedRefitProbability','walkAlert','levelAlert']) live[key]=null;
     }
+    if (unavailable.bandConfirmationTrial) {
+      const live=unavailable.bandConfirmationTrial.latest;
+      for (const key of ['probability','rawProbability','levelAlert','baseAlert','primaryAlert','inBand','primaryVeto']) live[key]=null;
+    }
     assert.doesNotThrow(() => validateResearchSnapshot(unavailable, snapshot, now));
   }
   if (snapshot.leadingTrial.prospective?.receiptCount) {
@@ -477,6 +481,25 @@ test('yield path simulation checks chronology, proper scores, Monte Carlo counts
     const invalid = structuredClone(snapshot);
     change(invalid);
     assert.throws(() => validateResearchSnapshot(invalid,snapshot,now), /yield path simulation/i);
+  }
+});
+
+test('threshold confirmation preserves the issued scores, economic votes, episode timing and paired historical paths', async () => {
+  const {validateResearchSnapshot}=await import('../lib/live-data.ts');
+  const now=new Date(snapshot.meta.generatedAt);
+  for (const corrupt of [
+    d=>{delete d.bandConfirmationTrial;},
+    d=>{d.bandConfirmationTrial.spec.rules.primary.high=.35;},
+    d=>{d.bandConfirmationTrial.months[0].rawProbability+=.01;},
+    d=>{const r=d.bandConfirmationTrial.months.find(r=>r.primaryVeto); r.primaryAlert=true;},
+    d=>{d.bandConfirmationTrial.months[0].replication.removed++;},
+    d=>{d.bandConfirmationTrial.observed.earlierWithoutMay2006.probabilityBrier+=.001;},
+    d=>{d.bandConfirmationTrial.replication.rules.primary.pairedVsBase.gained++;},
+    d=>{d.bandConfirmationTrial.episodes[0].primaryLead=99;},
+  ]) {
+    const data=structuredClone(snapshot);
+    corrupt(data);
+    assert.throws(()=>validateResearchSnapshot(data,snapshot,now),/band confirmation/i);
   }
 });
 

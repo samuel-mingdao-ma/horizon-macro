@@ -36,6 +36,7 @@ from high_risk_discount import build_high_risk_discount
 from healthy_discount_trial import build_healthy_discount_trial
 from permit_taper_trial import build_permit_taper_trial
 from spell_walk_trial import build_spell_walk_trial
+from band_confirmation import build_band_confirmation
 from segment_trial import build_segment_trial
 from turning_releases import load_releases
 from average_trial import build_average_trial
@@ -500,6 +501,11 @@ def main():
         csv_path=ROOT / 'public/data/spell-walk.csv',
         fold_csv_path=ROOT / 'public/data/spell-walk-folds.csv',
         draw_csv_path=ROOT / 'public/data/spell-walk-draws.csv')
+    snapshot['bandConfirmationTrial'] = build_band_confirmation(
+        expansion, momentum, legs, snapshot['permitTaperTrial'], snapshot['spellWalkTrial'], daily_calibration,
+        permit_source=source['PERMIT'], releases=releases,
+        csv_path=ROOT / 'public/data/band-confirmation.csv',
+        draw_csv_path=ROOT / 'public/data/band-confirmation-draws.csv')
     # A compact panel with observation-month sources and issue-month lagged inputs.
     download=panel.copy()
     download.index.name='issue_date'

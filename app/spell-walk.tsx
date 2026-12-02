@@ -198,6 +198,7 @@ export default function SpellWalk({trial, permitStudy}: {trial?: SpellWalkTrial;
         <a className="li-download" href="/api/download?file=spellwalk">Monthly forecasts CSV</a>
         <a className="li-download" href="/api/download?file=spellwalkdraws">Simulated paths CSV</a>
         <a className="li-download" href="#permittaper">Fixed permit taper study</a>
+        <a className="li-download" href="#bandconfirm">Signal confirmation near the 30% line</a>
       </nav>
     </section>
   </article>;
