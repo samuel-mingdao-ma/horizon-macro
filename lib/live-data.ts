@@ -1,5 +1,6 @@
 import { validatePermitTaper } from './permit-taper-validation.ts';
 import { validateSpellWalk } from './spell-walk-validation.ts';
+import { validateCycleHoldout } from './cycle-holdout-validation.ts';
 import { validateMultiSpell } from './multi-spell-validation.ts';
 import { validateBandConfirmation } from './band-confirmation-validation.ts';
 import { validateHealthyDiscount } from './healthy-discount-validation.ts';
@@ -776,6 +777,7 @@ export function validateResearchSnapshot(candidate: unknown, base: MacroSnapshot
   if (base.spellWalkTrial) validateSpellWalk(value.spellWalkTrial,value);
   if (base.bandConfirmationTrial) validateBandConfirmation(value.bandConfirmationTrial,value);
   if (base.multiSpellTrial) validateMultiSpell(value.multiSpellTrial,value);
+  if (base.cycleHoldoutTrial) validateCycleHoldout(value.cycleHoldoutTrial,value);
   if (base.prospective) {
     const archive=value.prospective;
     if (!archive || archive.protocolVersion!==base.prospective.protocolVersion || archive.chainValid!==true

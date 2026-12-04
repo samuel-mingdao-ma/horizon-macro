@@ -294,6 +294,10 @@ test('leading-indicator refresh preserves both the current comparisons and their
       const current=unavailable.multiSpellTrial.latest;
       for (const k of ['probability','rawProbability','hardProbability','oldRefitProbability','withMayProbability','alert','priorAlert','levelAlert']) current[k]=null;
     }
+    if (unavailable.cycleHoldoutTrial) {
+      const current=unavailable.cycleHoldoutTrial.latest;
+      for(const k of ['probability','rawProbability','hardProbability','priorProbability','alert','priorAlert','levelAlert']) current[k]=null;
+    }
     assert.doesNotThrow(() => validateResearchSnapshot(unavailable, snapshot, now));
   }
   if (snapshot.leadingTrial.prospective?.receiptCount) {
@@ -485,6 +489,25 @@ test('yield path simulation checks chronology, proper scores, Monte Carlo counts
     const invalid = structuredClone(snapshot);
     change(invalid);
     assert.throws(() => validateResearchSnapshot(invalid,snapshot,now), /yield path simulation/i);
+  }
+});
+
+test('whole-contraction omissions preserve issue signals, excluded donors, rescored dates and joint counts', async () => {
+  const {validateResearchSnapshot}=await import('../lib/live-data.ts');
+  const now=new Date(snapshot.meta.generatedAt);
+  for(const mutate of [
+    s=>{delete s.cycleHoldoutTrial;},
+    s=>{s.cycleHoldoutTrial.spec.heldOutStart='2024-06-01';},
+    s=>{s.cycleHoldoutTrial.months[0].creditDelta+=.2;},
+    s=>{s.cycleHoldoutTrial.months.find(r=>r.focusChanged).focusChanged=false;},
+    s=>{s.cycleHoldoutTrial.observed.rolling120.n++;},
+    s=>{s.cycleHoldoutTrial.folds[0].remaining.all.probabilityBrier+=.0001;},
+    s=>{s.cycleHoldoutTrial.concentration.remaining.all.hardBrier+=.001;},
+    s=>{s.cycleHoldoutTrial.primary.pairedVsPrior.gained++;},
+  ]) {
+    const modified=structuredClone(snapshot);
+    mutate(modified);
+    assert.throws(()=>validateResearchSnapshot(modified,snapshot,now),/cycle holdout/i);
   }
 });
 

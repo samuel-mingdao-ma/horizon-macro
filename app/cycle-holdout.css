@@ -1,0 +1,15 @@
+.co-study {font-variant-numeric:tabular-nums;}
+.li-research.co-study h1 {max-width:22ch;}
+.co-origins {max-height:28rem;}
+.co-origins thead {position:sticky;top:0;background:var(--bg,#121511);}
+.co-profile table {max-width:54rem;}
+.co-study .co-notice {border-left:2px solid var(--li-permits);padding-left:1rem;}
+.co-table th small {display:block;}
+.co-table select {max-width:100%;}
+.co-study .ms-control .li-select {white-space:normal;}
+.co-study .ms-control :is(label,select) {max-width:100%;}
+@media(max-width:650px){
+  .co-study .co-profile table {min-width:0;}
+  .co-profile table :is(th,td) {padding-left:.26rem;padding-right:.26rem;}
+  .co-profile th {max-width:11rem;}
+}

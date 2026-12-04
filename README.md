@@ -6,6 +6,12 @@ An updating quantitative research website that asks: **What do the Treasury curv
 
 HORIZON combines public Federal Reserve data, interpretable models, chronological validation, an interactive **Alarm Lab**, and frozen prospective forecast receipts. Its central finding is useful precisely because the proposed credit interaction did not cure the historical false alarm. It is a student research project, not an official Federal Reserve forecast. The website is publicly accessible; its source and refresh history are available on GitHub.
 
+## Does the improvement survive holding out an entire housing contraction?
+
+The May 2024 housing contraction accounted for the earlier cross-spell model’s historical improvement. This study compares the six affected forecasts with other contraction months using lagged claims, credit and building permits. It withholds each entire contraction in turn and excludes May 2006 from discount training throughout. The primary comparison removes the entire May 2024 contraction from scoring and from future discount fits. It tests a discount that falls smoothly as permits contract, using the same warning line and Treasury paths. [Open the contraction holdout test](https://horizon-macro-observatory.samel23.chatgpt.site/#cycleholdout)
+
+The published evidence includes issue-time signals and outcomes, results by omitted contraction and both simulation batches. [Monthly forecasts](https://horizon-macro-observatory.samel23.chatgpt.site/api/download?file=cycleholdout) · [Contraction folds](https://horizon-macro-observatory.samel23.chatgpt.site/api/download?file=cycleholdoutfolds) · [Path outcomes](https://horizon-macro-observatory.samel23.chatgpt.site/api/download?file=cycleholdoutdraws)
+
 ## Can the permit discount survive removing May 2006?
 
 The cross-spell study drops the May 2006 forecast outcome from every discount fit. At the start of each new permit contraction, each earlier certified contraction with usable evidence chooses a discount schedule using its own forecast errors. When at least two contractions can distinguish the schedules, their recommended probabilities receive equal weight. The study traces the influence of the omitted month, shows which contractions determined each forecast and replays the existing 30% alert confirmation on the original two sets of simulated Treasury paths. [Explore the study](https://horizon-macro-observatory.samel23.chatgpt.site/#multispell)
