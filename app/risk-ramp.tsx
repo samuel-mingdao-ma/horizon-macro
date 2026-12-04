@@ -216,7 +216,7 @@ export default function RiskRamp({trial}:{trial?:RiskRampTrial}) {
       <h2>Current expansion forecast</h2>
       {trial.latest.probability===null?<p>The current issue is waiting for dated inputs.</p>:
         <p>For {month(trial.latest.issueDate)}, the model estimates a <strong>{pct(trial.latest.probability)}</strong> chance of entering recession over the following year, conditional on expansion. The warning is {trial.latest.alert?'on':'off'}.</p>}
-      <nav className="ms-links" aria-label="Related research"><a className="li-download" href="#cycleholdout">Previous contraction holdout</a><a className="li-download" href="#multispell">Permit discount audit</a></nav>
+      <nav className="ms-links" aria-label="Related research"><a className="li-download" href="#onedonor">One prior contraction</a><a className="li-download" href="#cycleholdout">Previous contraction holdout</a><a className="li-download" href="#multispell">Permit discount audit</a></nav>
     </section>
   </article>;
 }

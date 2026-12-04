@@ -1,0 +1,17 @@
+.li-research.od-study h1 {max-width:23ch;}
+.od-study .od-case-controls {margin-top:1.15rem; flex-wrap:wrap; max-width:100%;}
+.od-study .od-case-controls button {min-height:40px; cursor:pointer;}
+.od-study .li-download {margin-top:.6rem;}
+.od-study .od-cases table {max-width:62rem;}
+.od-study .od-cases thead small, .od-study .od-scores thead small {font-size:.8rem;}
+.od-study .od-gates table {max-width:46rem; min-width:24rem;}
+.od-study .od-scores table {min-width:39rem;}
+.od-study .li-scroll :is(th,td) {font-size:.925rem;}
+.od-study .li-scroll thead th {font-size:.875rem;}
+@media (max-width:650px){
+  .od-study .od-case-controls button {padding:.4rem .45rem; font-size:.85rem;}
+  .od-study .od-cases table {min-width:33rem;}
+  .od-study .od-cases tr>:first-child, .od-study .od-scores tr>:first-child {position:sticky;left:0;z-index:1;background:var(--bg,#121511);min-width:6.5rem;max-width:9.2rem;}
+  .od-study .od-cases th small, .od-study .od-scores th small {white-space:normal;}
+  .od-study .od-cases tr>:first-child::after, .od-study .od-scores tr>:first-child::after {content:'';position:absolute;right:0;top:0;bottom:0;border-right:1px solid var(--li-line);}
+}

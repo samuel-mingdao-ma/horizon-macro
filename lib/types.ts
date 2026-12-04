@@ -1,6 +1,7 @@
 import type { PermitTaperTrial } from './permit-taper-types';
 import type { SpellWalkTrial } from './spell-walk-types';
 import type { MultiSpellTrial } from './multi-spell-types';
+import type { OneDonorTrial } from './one-donor-types';
 import type { RiskRampTrial } from './risk-ramp-types';
 import type { CycleHoldoutTrial } from './cycle-holdout-types';
 import type { BandConfirmationTrial } from './band-confirmation-types';
@@ -35,6 +36,7 @@ export type Snapshot = {
  spellWalkTrial?: SpellWalkTrial;
  bandConfirmationTrial?: BandConfirmationTrial;
  multiSpellTrial?: MultiSpellTrial;
+ oneDonorTrial?: OneDonorTrial;
  riskRampTrial?: RiskRampTrial;
  cycleHoldoutTrial?: CycleHoldoutTrial;
  segmentTrial?: SegmentTrial;

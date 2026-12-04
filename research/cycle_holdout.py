@@ -91,11 +91,11 @@ def _locks(plans, votes, omitted):
     return [sum((votes[j] for j in plan if j not in omitted), start=empty) for plan in plans]
 
 
-def _forecast(raw, row, i, locks, smooth, activation=_prob):
+def _forecast(raw, row, i, locks, smooth, activation=_prob, blend=_blended_cut):
     cuts = _cuts(row, smooth)
     if i is None or np.all(cuts == cuts[0]):
         return _prob(raw, cuts[0])
-    return activation(raw, _blended_cut(cuts, locks[i]))
+    return activation(raw, blend(cuts, locks[i]))
 
 
 def _summary(rows):
@@ -234,7 +234,9 @@ def _score(losses):
     return _score_guards(losses) & (losses["earlier"][1] <= 0)
 
 
-def _path_evaluator(n, seed, subjects, calendar, calibration, bank, rows, spells, plans, index, policies):
+def _path_evaluator(
+    n, seed, subjects, calendar, calibration, bank, rows, spells, plans, index, policies, *, cut_blends=None
+):
     """Price one common yield bank, then replay each requested policy under its excluded donors."""
     shocks = draw_shocks(calibration, calendar, n, seed, BLOCK)
     prices, flags, levels = {}, {}, {}
@@ -247,8 +249,10 @@ def _path_evaluator(n, seed, subjects, calendar, calibration, bank, rows, spells
         flags[issue.date] = _confirmed(issue, shocks, point, bank.before(calendar[issue.positions[0]]))
     del shocks
     votes = {
-        name: _votes(spells, prices, smooth, n, activation) for name, (smooth, activation) in policies.items()
+        (smooth, activation): _votes(spells, prices, smooth, n, activation)
+        for smooth, activation in set(policies.values())
     }
+    blends = cut_blends or {}
     zero = np.zeros(n, int)
     full_caps = [zero.copy(), zero.copy()]
     cap_rows = [[zero.copy(), zero.copy()] for _ in spells]
@@ -271,10 +275,12 @@ def _path_evaluator(n, seed, subjects, calendar, calibration, bank, rows, spells
 
     def evaluate(excluded, policy, details=False, compare=None, observe=None):
         smooth, activation = policies[policy]
-        locks = _locks(plans, votes[policy], excluded)
+        locks = _locks(plans, votes[policies[policy]], excluded)
+        blend = blends.get(policy, _blended_cut)
         if observe is not None:
             other_smooth, other_activation = policies[compare]
-            other_locks = _locks(plans, votes[compare], excluded)
+            other_locks = _locks(plans, votes[policies[compare]], excluded)
+            other_blend = blends.get(compare, _blended_cut)
         reduced = {k: np.zeros((3, n)) for k in WINDOWS}
         removed = {k: np.zeros((3, n)) for k in WINDOWS} if details else None
         quiet_counts = np.zeros((2, 2, n), int)
@@ -285,9 +291,9 @@ def _path_evaluator(n, seed, subjects, calendar, calibration, bank, rows, spells
             y = r["target"]
             raw = prices[date]
             hard = _prob(raw, _rates(r)[0][0])
-            p = _forecast(raw, r, i, locks, smooth, activation)
+            p = _forecast(raw, r, i, locks, smooth, activation, blend)
             if observe is not None:
-                alt = _forecast(raw, r, i, other_locks, other_smooth, other_activation)
+                alt = _forecast(raw, r, i, other_locks, other_smooth, other_activation, other_blend)
                 observe(r, raw, hard, p, alt)
             alarm = _warning(flags[date], p, "primary", _macro_support(r))
             if date == MAY:

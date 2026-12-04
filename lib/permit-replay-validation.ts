@@ -28,11 +28,15 @@ function preference(members:Forecast[],method:keyof Methods) {
   return informed?losses.indexOf(Math.min(...losses)):null;
 }
 
-export function training(folds:Row[],rows:Forecast[]) {
-  const donors=folds.map(f=>{
+export function donorPreferences(folds:Row[],rows:Forecast[]) {
+  return folds.map(f=>{
     const own=rows.filter(r=>r.start===f.start);
     return {start:f.start,known:f.knownFrom,candidate:preference(own,'candidate'),previous:preference(own,'previous')};
   });
+}
+
+export function training(folds:Row[],rows:Forecast[]) {
+  const donors=donorPreferences(folds,rows);
   return (omit:Set<string>)=>{
     const plans=new Map<string,Methods>();
     for(const f of folds) {
@@ -47,10 +51,11 @@ export function training(folds:Row[],rows:Forecast[]) {
   };
 }
 
-export function forecast(row:Forecast,plans:Map<string,Methods>):Price {
+export function forecast(row:Forecast,plans:Map<string,Methods>,singleCandidate?:(row:Forecast)=>number):Price {
   const selected=row.start?plans.get(row.start):null;
   const mix=(method:keyof Methods)=>{
     const votes=selected?.[method]??[];
+    if(method==='candidate' && votes.length===1 && singleCandidate) return singleCandidate(row);
     return votes.length<2?row[method][0]:votes.reduce((s,i)=>s+row[method][i],0)/votes.length;
   };
   const p=mix('candidate'), prior=mix('previous'), source=row.source;

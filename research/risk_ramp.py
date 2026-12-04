@@ -132,6 +132,11 @@ def _historical(taper, parent, spells, plans, index, excluded):
             ) ** 2
     best = min((s for s, v in deltas.items() if v < -1e-12), key=lambda s: (deltas[s], s), default=None)
     concentration = dict(selection="primaryPathLoss", observedStrongestStart=best)
+    episodes = _episode_leads(parent, rows, trial)
+    return trial, latest, _windows(remaining), concentration, readings, episodes
+
+
+def _episode_leads(parent, rows, trial):
     episodes = []
     for e in parent["episodes"]:
         before = [
@@ -152,7 +157,7 @@ def _historical(taper, parent, spells, plans, index, excluded):
                 levelLead=lead("levelAlert"),
             )
         )
-    return trial, latest, _windows(remaining), concentration, readings, episodes
+    return episodes
 
 
 def _run(
@@ -222,14 +227,20 @@ def _run(
         concentration[batch + "Joint"] = count(cols["extraOmissionJoint"])
     else:
         concentration[batch + "Joint"] = None
+    kept = [r for r in rows if index[r["date"]] not in excluded]
+    return _batch_summary(parent, batch, latest, gates, cols, loss, kept)
+
+
+def _batch_summary(parent, batch, latest, gates, cols, loss, kept):
+    n, seed = parent[batch]["n"], parent[batch]["seed"]
     result = dict(
         n=n,
         seed=seed,
         requiredPasses=parent[batch]["requiredPasses"],
-        gates={k: count(v) for k, v in gates.items()},
+        gates={k: wilson(int(v.sum()), n) for k, v in gates.items()},
         pairedVsPrior=_paired(gates["priorJoint"], gates["joint"]),
     )
-    samples = _samples([r for r in rows if index[r["date"]] not in excluded])
+    samples = _samples(kept)
     diffs = {
         k + suffix: v / len(samples[k])
         for k, block in loss.items()
@@ -291,17 +302,7 @@ def build_risk_ramp(
     third = readings(excluded | {by_start[extra]})[0] if extra else trial
     concentration["remaining"] = _windows([r for r in third if not r["excluded"]])
 
-    def csv_rows():
-        for r in trial:
-            rec = {
-                k: v for k, v in r.items() if k not in ("votesByWidth", "primaryPaths", "replicationPaths")
-            }
-            rec.update({"votes_" + k: v for k, v in r["votesByWidth"].items()})
-            for batch in ("primary", "replication"):
-                rec.update({batch + "_" + k: v for k, v in r[batch + "Paths"].items()})
-            yield rec
-
-    _write_csv(csv_path, csv_rows())
+    _write_csv(csv_path, _monthly_csv_rows(trial))
     _write_csv(draw_csv_path, chain(first, second))
     return dict(
         spec=SPEC,
@@ -314,3 +315,12 @@ def build_risk_ramp(
         primary=primary,
         replication=replication,
     )
+
+
+def _monthly_csv_rows(trial):
+    for r in trial:
+        rec = {k: v for k, v in r.items() if k not in ("votesByWidth", "primaryPaths", "replicationPaths")}
+        rec.update({"votes_" + k: v for k, v in r["votesByWidth"].items()})
+        for batch in ("primary", "replication"):
+            rec.update({batch + "_" + k: v for k, v in r[batch + "Paths"].items()})
+        yield rec

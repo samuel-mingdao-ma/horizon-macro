@@ -40,6 +40,7 @@ from band_confirmation import build_band_confirmation
 from multi_spell import build_multi_spell
 from cycle_holdout import build_cycle_holdout
 from risk_ramp import build_risk_ramp
+from one_donor import build_one_donor
 from segment_trial import build_segment_trial
 from turning_releases import load_releases
 from average_trial import build_average_trial
@@ -521,6 +522,10 @@ def main():
         expansion, momentum, legs, snapshot['permitTaperTrial'], snapshot['cycleHoldoutTrial'], daily_calibration,
         permit_source=source['PERMIT'], releases=releases, csv_path=ROOT / 'public/data/risk-ramp.csv',
         draw_csv_path=ROOT / 'public/data/risk-ramp-draws.csv')
+    snapshot['oneDonorTrial'] = build_one_donor(
+        expansion, momentum, legs, snapshot['permitTaperTrial'], snapshot['riskRampTrial'], daily_calibration,
+        permit_source=source['PERMIT'], releases=releases, csv_path=ROOT / 'public/data/one-donor.csv',
+        draw_csv_path=ROOT / 'public/data/one-donor-draws.csv')
     # A compact panel with observation-month sources and issue-month lagged inputs.
     download=panel.copy()
     download.index.name='issue_date'

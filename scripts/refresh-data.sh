@@ -56,5 +56,6 @@ python3 research/test_band_confirmation.py
 python3 research/test_multi_spell.py
 python3 research/test_cycle_holdout.py
 python3 research/test_risk_ramp.py
+python3 research/test_one_donor.py
 python3 research/test_curve_stability_receipts.py
 node --test scripts/*.test.mjs

@@ -298,10 +298,12 @@ test('leading-indicator refresh preserves both the current comparisons and their
       const current=unavailable.cycleHoldoutTrial.latest;
       for(const k of ['probability','rawProbability','hardProbability','priorProbability','alert','priorAlert','levelAlert']) current[k]=null;
     }
-    if (unavailable.riskRampTrial) {
-      const current=unavailable.riskRampTrial.latest;
+    for (const study of [unavailable.riskRampTrial, unavailable.oneDonorTrial]) {
+      if (!study) continue;
+      const current=study.latest;
       for (const k of ['probability','rawProbability','hardProbability','priorProbability','alert','priorAlert','levelAlert','activation','inRamp','fullRelativeCut']) current[k]=null;
     }
+    if (unavailable.oneDonorTrial) unavailable.oneDonorTrial.latest.singleDonorApplied=false;
     assert.doesNotThrow(() => validateResearchSnapshot(unavailable, snapshot, now));
   }
   if (snapshot.leadingTrial.prospective?.receiptCount) {
@@ -493,6 +495,24 @@ test('yield path simulation checks chronology, proper scores, Monte Carlo counts
     const invalid = structuredClone(snapshot);
     change(invalid);
     assert.throws(() => validateResearchSnapshot(invalid,snapshot,now), /yield path simulation/i);
+  }
+});
+
+test('single-donor pilot preserves certified history, three exclusions and common-path scores', async () => {
+  const {validateOneDonor}=await import('../lib/one-donor-validation.ts');
+  const trial=snapshot.oneDonorTrial;
+  assert.doesNotThrow(()=>validateOneDonor(trial,snapshot));
+  for(const mutate of [
+    t=>{t.spec.singleDonorWeight=1;},
+    t=>{t.spec.heldOutStarts.pop();},
+    t=>{t.months.find(r=>r.singleDonorApplied).singleDonorKnownFrom='1995-02-01';},
+    t=>{t.months.find(r=>r.singleDonorApplied).probability+=.001;},
+    t=>{t.observed.earlierWithoutMay2006.probabilityBrier+=.0001;},
+    t=>{t.replication.pairedVsPrior.gained++;},
+  ]) {
+    const edited=structuredClone(trial);
+    mutate(edited);
+    assert.throws(()=>validateOneDonor(edited,snapshot),/one-donor/i);
   }
 });
 

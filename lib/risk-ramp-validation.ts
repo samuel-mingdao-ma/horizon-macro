@@ -5,22 +5,22 @@ import {names, widths, same, training, forecast, verifyWindows, type Forecast, t
 const excluded=['2022-08-01','2024-05-01'];
 const omitted='2006-05-01';
 const batches=['primary','replication'] as const;
-const evidenceFields=['featureDate','claimsGrowth12','credit','permitGrowth6','claimsDelta','creditDelta',
+export const evidenceFields=['featureDate','claimsGrowth12','credit','permitGrowth6','claimsDelta','creditDelta',
   'permitsDelta','votes','observedSignals'];
 function check(ok:unknown,reason:string):asserts ok {
   if(!ok) throw new Error('Risk ramp '+reason);
 }
 
-function canEarnCut(r:Row) {
+export function canEarnCut(r:Row) {
   return r.permitGrowth6!==null && r.permitGrowth6<0 && r.observedSignals===3 && r.votes<=1;
 }
 
-function potentialCut(r:Row,width:number) {
+export function potentialCut(r:Row,width:number) {
   return canEarnCut(r) && width>0 ? .25*width/(width-r.permitGrowth6) : 0;
 }
 
 // Both studies use the same hard screen outside contractions, including the 40% gate.
-function schedules(r:Row,start:string|null):Forecast {
+export function schedules(r:Row,start:string|null):Forecast {
   const p=r.probability,h=r.hardProbability,active=canEarnCut(r) && start!==null && p!==null;
   const amount=p<=.30?0:p>=.40?p:.40*(p-.30)/.10;
   return {
