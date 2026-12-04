@@ -183,7 +183,7 @@ export default function CycleHoldout({trial}:{trial?:CycleHoldoutTrial}){
       <p>The new rule phases out a discount as permits contract. For example, a 5-percentage-point half-width keeps half of the eligible discount at a 5% permit decline and a third at a 10% decline. The previous linear taper stopped discounting at its width. We tested this shape after inspecting the historical signal comparison. These widths measure the magnitude of the six-month permit decline.</p>
       <p>Both rate simulations reuse the same historical recession outcomes and dated economic signals. The joint rates measure sensitivity to rate paths across that history. Future forecasts provide the test on new business cycles.</p>
       {trial.latest.probability!==null&&<p>For {month(trial.latest.issueDate)}, the expansion-conditional probability of entering recession in the next year is <strong>{pct(trial.latest.probability)}</strong>.</p>}
-      <nav className="ms-links" aria-label="Related research"><a className="li-download" href="#multispell">Previous permit discount audit</a><a className="li-download" href="#bandconfirm">30% alert confirmation</a></nav>
+      <nav className="ms-links" aria-label="Related research"><a className="li-download" href="#riskramp">40% risk threshold audit</a><a className="li-download" href="#multispell">Previous permit discount audit</a><a className="li-download" href="#bandconfirm">30% alert confirmation</a></nav>
     </section>
   </article>;
 }

@@ -6,6 +6,12 @@ An updating quantitative research website that asks: **What do the Treasury curv
 
 HORIZON combines public Federal Reserve data, interpretable models, chronological validation, an interactive **Alarm Lab**, and frozen prospective forecast receipts. Its central finding is useful precisely because the proposed credit interaction did not cure the historical false alarm. It is a student research project, not an official Federal Reserve forecast. The website is publicly accessible; its source and refresh history are available on GitHub.
 
+## Which contraction months did the 40% risk threshold exclude?
+
+This study compares expansion-month forecasts on either side of the original 40% discount threshold. When permits contract and at most one of the three economic signals worsens, the challenger gradually activates the earned discount between 30% and 40% raw risk. Past certified contractions select the discount. May 2006 is omitted from all discount fits. The contractions beginning in August 2022 and May 2024 are excluded from both discount training and the primary evaluation. The analysis compares the new probabilities with the hard permit screen and the previous abrupt activation, then reprices the alert on the original Treasury paths. [Explore the 40% threshold study](https://horizon-macro-observatory.samel23.chatgpt.site/#riskramp)
+
+The monthly archive shows which forecasts could receive a discount, the evidence available at issuance and the probability that actually went out in the replay. The path results include joint tests, lead time, false-alarm limits and matched Brier differences. [Monthly forecasts](https://horizon-macro-observatory.samel23.chatgpt.site/api/download?file=riskramp) · [Paired paths](https://horizon-macro-observatory.samel23.chatgpt.site/api/download?file=riskrampdraws)
+
 ## Does the improvement survive holding out an entire housing contraction?
 
 The May 2024 housing contraction accounted for the earlier cross-spell model’s historical improvement. This study compares the six affected forecasts with other contraction months using lagged claims, credit and building permits. It withholds each entire contraction in turn and excludes May 2006 from discount training throughout. The primary comparison removes the entire May 2024 contraction from scoring and from future discount fits. It tests a discount that falls smoothly as permits contract, using the same warning line and Treasury paths. [Open the contraction holdout test](https://horizon-macro-observatory.samel23.chatgpt.site/#cycleholdout)

@@ -1,0 +1,19 @@
+.li-research.rr-study h1 { max-width:23ch; }
+.rr-study .rr-subhead { margin-top:1.6rem; }
+.rr-filter { display:flex; flex-wrap:wrap; align-items:end; gap:.65rem 1.5rem; }
+.rr-filter .li-select { min-width:min(14rem,100%); }
+.rr-slider { max-width:35rem; padding:.8rem 0; }
+.rr-slider label { display:flex; justify-content:space-between; align-items:baseline; gap:1rem; font-size:1rem; }
+.rr-slider output { color:var(--li-green); font-variant-numeric:tabular-nums; }
+.rr-slider input { width:100%; margin:1rem 0; accent-color:var(--li-green); cursor:pointer; }
+.rr-scale { display:flex; justify-content:space-between; color:var(--li-muted); font-size:.85rem; }
+.rr-study .rr-case { margin:1.2rem 0; border-left:2px solid var(--li-permits); padding:0 0 .15rem 1rem; }
+.rr-study .rr-case p { margin:.48rem 0; }
+.rr-case .rr-dates { color:var(--li-muted); }
+.rr-study .rr-score-table table { min-width:44rem; }
+.rr-study .rr-median-table table { max-width:56rem; }
+.rr-sample { font-variant-numeric:tabular-nums; }
+@media (max-width:650px) {
+  .rr-filter { align-items:stretch; gap:.6rem; }
+  .rr-filter .li-select { min-width:0; width:100%; }
+}

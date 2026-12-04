@@ -127,12 +127,16 @@ def _columns(values):
     return {k: v.item() for k, v in zip(CHOICES, values, strict=True)}
 
 
-def _blend(raw, rates, votes):
+def _blended_cut(rates, votes):
     # Average relative cuts, equivalent to averaging forecasts on this issue with a common
     # raw probability. Evaluating the cut first preserves exact equality when all cuts agree.
     count = votes.sum(axis=0)
     mean = (rates @ votes) / np.maximum(1, count)
-    return _prob(raw, np.where(count >= 2, mean, rates[0]))
+    return np.where(count >= 2, mean, rates[0])
+
+
+def _blend(raw, rates, votes):
+    return _prob(raw, _blended_cut(rates, votes))
 
 
 def _forecasts(raw, row, lock):
@@ -249,9 +253,7 @@ def _run(batch, parent, issues, calendar, calibration, bank, trows, spells, plan
         i = index[issue.date]
         p, _, hard, old, inclusive = _forecasts(raw, r, locks[i] if i is not None else None)
         y = r["target"]
-        refs = np.array(
-            [np.broadcast_to((r["probability"] - y) ** 2, (n,)), (hard - y) ** 2, (raw - y) ** 2]
-        )
+        refs = np.array([np.broadcast_to((r["probability"] - y) ** 2, (n,)), (hard - y) ** 2, (raw - y) ** 2])
         samples = ["all", "rolling120" if r["recent"] else "earlier"]
         if issue.date != OMIT:
             samples.append("allWithoutMay2006")
@@ -364,9 +366,7 @@ def build_multi_spell(
     ]:
         raise ValueError("Multi-spell forecasts require the same calendar as the near-30% warning")
     history = permit_history(permit_source)
-    releases = [
-        r for r in (BUNDLED_RELEASES if releases is None else releases) if r["announced"] < live.date
-    ]
+    releases = [r for r in (BUNDLED_RELEASES if releases is None else releases) if r["announced"] < live.date]
     spells = _spell_calendar(history, trows, releases, live.date)
     plans, index = _eligible_indices(spells), _date_index(spells, [*trows, taper["latest"]])
     rows, latest, folds, obs, episodes, influence = _historical(taper, band, spells, plans, index)

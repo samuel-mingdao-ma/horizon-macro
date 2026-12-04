@@ -298,6 +298,10 @@ test('leading-indicator refresh preserves both the current comparisons and their
       const current=unavailable.cycleHoldoutTrial.latest;
       for(const k of ['probability','rawProbability','hardProbability','priorProbability','alert','priorAlert','levelAlert']) current[k]=null;
     }
+    if (unavailable.riskRampTrial) {
+      const current=unavailable.riskRampTrial.latest;
+      for (const k of ['probability','rawProbability','hardProbability','priorProbability','alert','priorAlert','levelAlert','activation','inRamp','fullRelativeCut']) current[k]=null;
+    }
     assert.doesNotThrow(() => validateResearchSnapshot(unavailable, snapshot, now));
   }
   if (snapshot.leadingTrial.prospective?.receiptCount) {
@@ -489,6 +493,25 @@ test('yield path simulation checks chronology, proper scores, Monte Carlo counts
     const invalid = structuredClone(snapshot);
     change(invalid);
     assert.throws(() => validateResearchSnapshot(invalid,snapshot,now), /yield path simulation/i);
+  }
+});
+
+test('risk ramp retains its activation, discounts, monthly attribution and locked double holdout', async () => {
+  const {validateResearchSnapshot}=await import('../lib/live-data.ts');
+  const now=new Date(snapshot.meta.generatedAt);
+  for(const mutate of [
+    d=>{delete d.riskRampTrial;},
+    d=>{d.riskRampTrial.spec.lower=.35;},
+    d=>{d.riskRampTrial.months.find(r=>r.inRamp).activation=0;},
+    d=>{d.riskRampTrial.months.find(r=>r.inRamp).votesByWidth.wide++;},
+    d=>{d.riskRampTrial.observed.rolling120.priorBrier+=.0001;},
+    d=>{d.riskRampTrial.months[0].primaryPaths.changedVsHard=-1;},
+    d=>{d.riskRampTrial.concentration.additionalStart='2006-04-01';},
+    d=>{d.riskRampTrial.replication.pairedVsPrior.gained++;},
+  ]) {
+    const data=structuredClone(snapshot);
+    mutate(data);
+    assert.throws(()=>validateResearchSnapshot(data,snapshot,now),/risk ramp/i);
   }
 });
 

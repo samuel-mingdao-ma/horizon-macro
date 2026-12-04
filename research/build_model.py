@@ -39,6 +39,7 @@ from spell_walk_trial import build_spell_walk_trial
 from band_confirmation import build_band_confirmation
 from multi_spell import build_multi_spell
 from cycle_holdout import build_cycle_holdout
+from risk_ramp import build_risk_ramp
 from segment_trial import build_segment_trial
 from turning_releases import load_releases
 from average_trial import build_average_trial
@@ -516,6 +517,10 @@ def main():
         expansion, momentum, legs, snapshot['permitTaperTrial'], snapshot['multiSpellTrial'], daily_calibration,
         permit_source=source['PERMIT'], releases=releases, csv_path=ROOT / 'public/data/cycle-holdout.csv',
         fold_csv_path=ROOT / 'public/data/cycle-holdout-folds.csv', draw_csv_path=ROOT / 'public/data/cycle-holdout-draws.csv')
+    snapshot['riskRampTrial'] = build_risk_ramp(
+        expansion, momentum, legs, snapshot['permitTaperTrial'], snapshot['cycleHoldoutTrial'], daily_calibration,
+        permit_source=source['PERMIT'], releases=releases, csv_path=ROOT / 'public/data/risk-ramp.csv',
+        draw_csv_path=ROOT / 'public/data/risk-ramp-draws.csv')
     # A compact panel with observation-month sources and issue-month lagged inputs.
     download=panel.copy()
     download.index.name='issue_date'

@@ -9,7 +9,7 @@ from band_confirmation import _macro_support, _score_guards, _warning
 from healthy_discount_trial import CUT
 from high_risk_discount import _weak
 from majority_trial import DonorBank, _confirmed, _paired, _write_csv
-from multi_spell import SPEC as PARENT, _blend
+from multi_spell import SPEC as PARENT, _blended_cut
 from path_calibration import draw_shocks
 from path_simulation import BLOCK, MAY, ONSET, _evaluate, _prepare, wilson
 from permit_taper_trial import permit_history
@@ -66,7 +66,7 @@ def _cuts(row, smooth):
     return np.array([0.0, *(CUT * WIDTH[k] / (WIDTH[k] - growth) for k in CHOICES[1:])])
 
 
-def _votes(spells, price, smooth, n):
+def _votes(spells, price, smooth, n, activation=_prob):
     """The one excluded month never enters the loss or the informative-spell count."""
     votes = []
     for s in spells:
@@ -77,7 +77,7 @@ def _votes(spells, price, smooth, n):
                 continue
             cuts = _cuts(row, smooth)
             raw = price[row["date"]]
-            forecasts = _prob(raw, cuts[:, None])
+            forecasts = activation(raw, cuts[:, None])
             hard = forecasts[0]
             loss += (forecasts - row["target"]) ** 2 - (hard - row["target"]) ** 2
             informative |= np.any(forecasts != hard, axis=0)
@@ -91,11 +91,11 @@ def _locks(plans, votes, omitted):
     return [sum((votes[j] for j in plan if j not in omitted), start=empty) for plan in plans]
 
 
-def _forecast(raw, row, i, locks, smooth):
+def _forecast(raw, row, i, locks, smooth, activation=_prob):
     cuts = _cuts(row, smooth)
     if i is None or np.all(cuts == cuts[0]):
         return _prob(raw, cuts[0])
-    return _blend(raw, cuts, locks[i])
+    return activation(raw, _blended_cut(cuts, locks[i]))
 
 
 def _summary(rows):
@@ -158,7 +158,7 @@ def _historical(taper, multi, spells, plans, index, focus):
                 alert=alert,
                 priorAlert=prior_alert,
                 levelAlert=r["levelAlert"],
-                **{k: r[k] for k in SIGNALS}
+                **{k: r[k] for k in SIGNALS},
             )
             if "date" in r:
                 origins.append(dict(date=date, target=r["target"], recent=r["recent"], **rec))
@@ -234,23 +234,8 @@ def _score(losses):
     return _score_guards(losses) & (losses["earlier"][1] <= 0)
 
 
-def _replay(
-    batch,
-    parent,
-    subjects,
-    calendar,
-    calibration,
-    bank,
-    rows,
-    spells,
-    plans,
-    index,
-    focus,
-    folds,
-    latest,
-    concentration,
-):
-    n, seed = parent[batch]["n"], parent[batch]["seed"]
+def _path_evaluator(n, seed, subjects, calendar, calibration, bank, rows, spells, plans, index, policies):
+    """Price one common yield bank, then replay each requested policy under its excluded donors."""
     shocks = draw_shocks(calibration, calendar, n, seed, BLOCK)
     prices, flags, levels = {}, {}, {}
     for issue, r in zip(subjects, rows, strict=True):
@@ -261,9 +246,10 @@ def _replay(
         levels[issue.date] = level
         flags[issue.date] = _confirmed(issue, shocks, point, bank.before(calendar[issue.positions[0]]))
     del shocks
-    votes = [_votes(spells, prices, s, n) for s in (True, False)]
+    votes = {
+        name: _votes(spells, prices, smooth, n, activation) for name, (smooth, activation) in policies.items()
+    }
     zero = np.zeros(n, int)
-    held_group = {s.start: i for i, s in enumerate(spells)}
     full_caps = [zero.copy(), zero.copy()]
     cap_rows = [[zero.copy(), zero.copy()] for _ in spells]
     obs_cap = [0, 0]
@@ -283,11 +269,12 @@ def _replay(
         if r["onsetDate"] == ONSET and r["target"]:
             np.maximum(level_lead, level * int(r["monthsToOnset"]), out=level_lead)
 
-    def count(v):
-        return wilson(int(v.sum()), n)
-
-    def evaluate(excluded, smooth, details=False):
-        locks = _locks(plans, votes[0 if smooth else 1], excluded)
+    def evaluate(excluded, policy, details=False, compare=None, observe=None):
+        smooth, activation = policies[policy]
+        locks = _locks(plans, votes[policy], excluded)
+        if observe is not None:
+            other_smooth, other_activation = policies[compare]
+            other_locks = _locks(plans, votes[compare], excluded)
         reduced = {k: np.zeros((3, n)) for k in WINDOWS}
         removed = {k: np.zeros((3, n)) for k in WINDOWS} if details else None
         quiet_counts = np.zeros((2, 2, n), int)
@@ -298,7 +285,10 @@ def _replay(
             y = r["target"]
             raw = prices[date]
             hard = _prob(raw, _rates(r)[0][0])
-            p = _forecast(raw, r, i, locks, smooth)
+            p = _forecast(raw, r, i, locks, smooth, activation)
+            if observe is not None:
+                alt = _forecast(raw, r, i, other_locks, other_smooth, other_activation)
+                observe(r, raw, hard, p, alt)
             alarm = _warning(flags[date], p, "primary", _macro_support(r))
             if date == MAY:
                 may = alarm
@@ -312,7 +302,9 @@ def _replay(
             if sums is None:
                 continue
             loss = (p - y) ** 2
-            diff = np.stack((loss - (r["probability"] - y) ** 2, loss - (hard - y) ** 2, loss - (raw - y) ** 2))
+            diff = np.stack(
+                (loss - (r["probability"] - y) ** 2, loss - (hard - y) ** 2, loss - (raw - y) ** 2)
+            )
             sums["all"] += diff
             sums["rolling120" if r["recent"] else "earlier"] += diff
             if not r["recent"] and date != OMIT:
@@ -356,6 +348,44 @@ def _replay(
         )
         return gates, cols, reduced
 
+    return evaluate
+
+
+def _replay(
+    batch,
+    parent,
+    subjects,
+    calendar,
+    calibration,
+    bank,
+    rows,
+    spells,
+    plans,
+    index,
+    focus,
+    folds,
+    latest,
+    concentration,
+):
+    n, seed = parent[batch]["n"], parent[batch]["seed"]
+    evaluate = _path_evaluator(
+        n,
+        seed,
+        subjects,
+        calendar,
+        calibration,
+        bank,
+        rows,
+        spells,
+        plans,
+        index,
+        {True: (True, _prob), False: (False, _prob)},
+    )
+    held_group = {s.start: i for i, s in enumerate(spells)}
+
+    def count(v):
+        return wilson(int(v.sum()), n)
+
     gates, cols, loss = evaluate({focus}, True, True)
     gates["priorJoint"] = evaluate({focus}, False)
     for f in folds:
@@ -384,19 +414,19 @@ def _replay(
         for name, val in zip(("VsFixed", "VsHard", "VsMajority"), block, strict=True)
     }
 
-    def draws():
-        counts = {**cols, **gates}
-        for i in range(n):
-            yield dict(
-                date=latest["issueDate"],
-                batch=batch,
-                seed=seed,
-                draw=i + 1,
-                **{k: int(v[i]) for k, v in counts.items()},
-                **{k: format(v[i], ".15g") for k, v in diffs.items()}
-            )
+    return result, _draw_rows(latest, batch, seed, n, {**cols, **gates}, diffs)
 
-    return result, draws()
+
+def _draw_rows(latest, batch, seed, n, counts, differences):
+    for i in range(n):
+        yield dict(
+            date=latest["issueDate"],
+            batch=batch,
+            seed=seed,
+            draw=i + 1,
+            **{k: int(v[i]) for k, v in counts.items()},
+            **{k: format(v[i], ".15g") for k, v in differences.items()},
+        )
 
 
 def build_cycle_holdout(
@@ -411,7 +441,7 @@ def build_cycle_holdout(
     releases=None,
     csv_path=None,
     fold_csv_path=None,
-    draw_csv_path=None
+    draw_csv_path=None,
 ):
     calendar, subjects, live, _ = _prepare(expansion, momentum, legs)
     rows = taper["months"]
@@ -458,7 +488,7 @@ def build_cycle_holdout(
                     primaryPass=f["primaryJoint"]["passed"],
                     primaryN=primary["n"],
                     replicationPass=f["replicationJoint"]["passed"],
-                    replicationN=replication["n"]
+                    replicationN=replication["n"],
                 )
 
     _write_csv(fold_csv_path, fold_rows())
