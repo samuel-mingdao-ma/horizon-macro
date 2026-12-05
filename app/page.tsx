@@ -1,4 +1,4 @@
-import Dashboard from './dashboard';
+import Dashboard from './live-dashboard';
 
 export default function Home() {
   return <Dashboard />;

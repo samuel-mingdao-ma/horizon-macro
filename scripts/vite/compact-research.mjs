@@ -30,7 +30,7 @@ export function researchModule(snapshot) {
 }
 
 export function compactResearch(root) {
-  const dashboard=resolve(root,'app/dashboard.tsx'), source=resolve(root,'data/snapshot.json');
+  const dashboard=resolve(root,'app/live-dashboard.tsx'), source=resolve(root,'data/snapshot.json');
   const id='\0horizon-dashboard-research.js';
   return {
     name:'compact-dashboard-research',
