@@ -69,6 +69,8 @@ python3 research/test_mild_volatility.py
 python3 research/test_mild_health.py
 python3 research/test_low_risk_mild.py
 python3 research/test_mild_taper.py
+python3 research/test_breadth_vintages.py
+python3 research/test_breadth_tie.py
 python3 research/test_health_vintages.py
 python3 research/test_curve_stability_receipts.py
 node --test scripts/*.test.mjs

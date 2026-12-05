@@ -1,0 +1,31 @@
+.bt-study .bt-switch {margin:1rem 0 .75rem;}
+.bt-study .bt-key {display:flex;flex-wrap:wrap;gap:.35rem 1.1rem;align-items:center;color:var(--li-text);margin:.85rem 0 .5rem;font-size:.89rem;}
+.bt-key i {display:inline-block;height:.7rem;width:.7rem;border-radius:2px;margin-right:.35rem;}
+.bt-study .bt-soft {background:#34452f;color:#cfebbb;}
+.bt-study .bt-large {background:#573d2d;color:#ffdcba;}
+.bt-study .bt-grid {max-height:26rem;max-width:60rem;scrollbar-gutter:stable;}
+.bt-study .bt-grid table {width:100%;min-width:32rem;}
+.bt-grid thead {position:sticky;top:0;z-index:2;background:var(--bg,#121511);}
+.bt-grid tbody button {font:inherit;color:var(--li-green);background:transparent;border:0;cursor:pointer;padding:.2rem .2rem .2rem 0;text-align:left;text-decoration:underline;text-underline-offset:.2em;}
+.bt-grid button:focus-visible {outline:2px solid var(--li-green);outline-offset:2px;}
+.bt-grid .bt-selected {background:rgb(153 200 170 / 8%);}
+.bt-grid .bt-cell {display:inline-block;min-width:4.8rem;border-radius:2px;padding:.3rem .5rem;text-align:center;font:500 .95rem/1.2 var(--font-mono,monospace);font-variant-numeric:tabular-nums;}
+.bt-study .bt-grid :is(td,th):not(:first-child) {text-align:center;}
+.bt-detail {border-inline-start:2px solid var(--li-green);padding:0 0 0 1rem;max-width:65rem;margin:1.4rem 0 0;}
+.bt-study .bt-detail h3 {color:var(--li-ink);font-size:1.2rem;margin:0 0 .5rem;}
+.bt-study .bt-detail p {font-size:.94rem;margin:.45rem 0 .8rem;line-height:1.55;}
+.bt-study .bt-release table {min-width:43rem;}
+.bt-study .bt-compare table {max-width:54rem;min-width:26rem;}
+.bt-compare td b {font-variant-numeric:tabular-nums;font-size:1.05rem;font-weight:500;}
+.bt-study .bt-compare small,.bt-study .bt-release small {white-space:normal;}
+@media(max-width:650px) {
+  .bt-study .bt-detail {padding-left:.65rem;}
+  .bt-grid tr>:first-child,.bt-release tr>:first-child {position:sticky;left:0;background:var(--bg,#121511);box-shadow:1px 0 var(--li-line);}
+  .bt-grid tr>:first-child {min-width:5.6rem;}
+  .bt-grid .bt-cell {min-width:3.5rem;padding:.3rem .25rem;}
+  .bt-study .bt-compare table {min-width:0;}
+  .bt-study .bt-compare :is(th,td) {white-space:normal;padding-left:.3rem;padding-right:.3rem;}
+  .bt-compare td b {font-size:.95rem;}
+}
+.bt-study .bt-lead {border-left:2px solid var(--li-green);padding-left:.9rem;margin:1.2rem 0 1.5rem;font-size:1.05rem;}
+.bt-study .bt-scale-note {max-width:80ch;color:var(--li-text);font-size:.96rem;}

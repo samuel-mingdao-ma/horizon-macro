@@ -5,6 +5,7 @@ import { validateOneDonor } from './one-donor-validation.ts';
 import { validatePercentileHealth } from './percentile-health-validation.ts';
 import { validateSubthresholdHealth } from './subthreshold-health-validation.ts';
 import { validateMultiDonorHealth } from './multi-donor-health-validation.ts';
+import { validateBreadthTie } from './breadth-tie-validation.ts';
 import { validateMildTaper } from './mild-taper-validation.ts';
 import { validateLowRiskMild } from './low-risk-mild-validation.ts';
 import { validateMildHealth } from './mild-health-validation.ts';
@@ -798,6 +799,7 @@ export function validateResearchSnapshot(candidate: unknown, base: MacroSnapshot
   if (base.mildHealthTrial) validateMildHealth(value.mildHealthTrial,value);
   if (base.lowRiskMildTrial) validateLowRiskMild(value.lowRiskMildTrial,value);
   if (base.mildTaperTrial) validateMildTaper(value.mildTaperTrial,value);
+  if (base.breadthTieTrial) validateBreadthTie(value.breadthTieTrial,value);
   if (base.prospective) {
     const archive=value.prospective;
     if (!archive || archive.protocolVersion!==base.prospective.protocolVersion || archive.chainValid!==true

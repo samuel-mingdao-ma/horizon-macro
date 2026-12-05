@@ -1,4 +1,5 @@
 import vinext from "vinext";
+import { compactResearch } from "./scripts/vite/compact-research.mjs";
 import { defineConfig } from "vite";
 import hostingConfig from "./.openai/hosting.json";
 import { readExecutionProfile } from "./scripts/execution-profile.mjs";
@@ -53,6 +54,7 @@ export default defineConfig(async ({ command }) => {
         : {}),
     },
     plugins: [
+      compactResearch(process.cwd()),
       vinext(),
       sites({ mockAuth: !managedLinux }),
       connectorPreview(),

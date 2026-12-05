@@ -2,6 +2,7 @@ import type { PermitTaperTrial } from './permit-taper-types';
 import type { SpellWalkTrial } from './spell-walk-types';
 import type { MultiSpellTrial } from './multi-spell-types';
 import type { ProxyHealthTrial } from './proxy-health-types';
+import type { BreadthTieTrial } from './breadth-tie-types';
 import type { MildTaperTrial } from './mild-taper-types';
 import type { LowRiskMildTrial } from './low-risk-mild-types';
 import type { MildHealthTrial } from './mild-health-types';
@@ -47,6 +48,7 @@ export type Snapshot = {
  percentileHealthTrial?: PercentileHealthTrial;
  multiDonorHealthTrial?: MultiDonorHealthTrial;
  proxyHealthTrial?: ProxyHealthTrial;
+ breadthTieTrial?: BreadthTieTrial;
  mildTaperTrial?: MildTaperTrial;
  lowRiskMildTrial?: LowRiskMildTrial;
  mildHealthTrial?: MildHealthTrial;

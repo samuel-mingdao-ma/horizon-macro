@@ -8,7 +8,7 @@ from cycle_holdout import _cuts, _locks, _votes, _windows
 from health_vintages import load_health_vintages
 from percentile_health import _health_evidence
 from majority_trial import DonorBank, _write_csv
-from multi_donor_health import HELD, SupportedSchedule, _books, _health_evaluator, _omitted_dates, _supported
+from multi_donor_health import SupportedSchedule, _books, _health_evaluator, _omitted_dates, _supported
 from one_donor import NARROW, WEIGHT
 from one_side_direction import load_one_side_directions
 from path_simulation import _prepare
@@ -133,12 +133,12 @@ def build_one_side_health(
 def _build_health_extension(
     expansion, momentum, legs, taper, parent, calibration, *,
     spec, prefix, prepare_extra, candidate_extension, prior_extension, summarize, point_rule=_extension_price,
-    refit_control=None,
+    refit_control=None, rank_all_contracting_lags=False,
     permit_source=None, releases=None, refresh=False, csv_path=None, draw_csv_path=None,
 ):
     """Refit matched plans on common histories and reprice all dated point, lag and inner-path schedules."""
-    if parent["spec"]["id"] != spec["parentId"] or parent["spec"]["heldOutStarts"] != list(HELD):
-        raise ValueError("Health extension requires its matched four-exclusion parent")
+    if parent["spec"]["id"] != spec["parentId"]:
+        raise ValueError("Health extension requires its matched parent")
     calendar, subjects, live, _ = _prepare(expansion, momentum, legs)
     issues = [*subjects, live]
     rows, originals = taper["months"], [*parent["months"], parent["latest"]]
@@ -157,9 +157,12 @@ def _build_health_extension(
     omitted = _omitted_dates(spells, excluded)
     # A newly withheld spell changes the historical reference distribution even for
     # scored origins. A study with identical exclusions may reuse scored evidence.
-    extra = [r for d, r in policy.items() if d not in displayed and r["eligible"]]
+    extra = [r for d, r in policy.items() if d not in displayed and (
+        r["eligible"] or (rank_all_contracting_lags and r["contractionMonths"])
+    )]
     if refit_control is not None:
         extra.extend(policy[d] for d in sorted(displayed))
+    if refit_control is not None or rank_all_contracting_lags:
         ranks = _health_evidence(extra, load_health_vintages(
             [r.get("date") or r["issueDate"] for r in extra], refresh=refresh), omitted)
         for d, features in ranks.items():

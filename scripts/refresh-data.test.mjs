@@ -315,7 +315,7 @@ test('leading-indicator refresh preserves both the current comparisons and their
       for (const k of ['candidateLevelAlert','candidatePointAlert','candidateSupportYes','lag1Probability','lag3Probability','change1m','change3m']) current[k] = null;
       current.subthresholdApplied = false;
     }
-    for (const trial of [unavailable.multiDonorHealthTrial, unavailable.proxyHealthTrial, unavailable.oneSideHealthTrial, unavailable.mildHealthTrial, unavailable.lowRiskMildTrial, unavailable.mildTaperTrial]) {
+    for (const trial of [unavailable.multiDonorHealthTrial, unavailable.proxyHealthTrial, unavailable.oneSideHealthTrial, unavailable.mildHealthTrial, unavailable.lowRiskMildTrial, unavailable.mildTaperTrial, unavailable.breadthTieTrial]) {
       if (!trial) continue;
       const current = trial.latest;
       for (const key of ['rawProbability','hardProbability','probability','priorProbability','alert','priorAlert','levelAlert',
@@ -325,12 +325,13 @@ test('leading-indicator refresh preserves both the current comparisons and their
       current.singleDonorApplied = current.multiDonorApplied = false;
       if (trial === unavailable.proxyHealthTrial || trial === unavailable.oneSideHealthTrial) current.proxyDiscountApplied = false;
       if (trial === unavailable.oneSideHealthTrial || trial === unavailable.mildHealthTrial) current.oneSideApplied = false;
-      if (trial === unavailable.lowRiskMildTrial || trial === unavailable.mildTaperTrial) {
+      if (trial === unavailable.lowRiskMildTrial || trial === unavailable.mildTaperTrial || trial === unavailable.breadthTieTrial) {
         current.beforeMildProbability = current.belowRawWarning = null;
         current.lowRiskMildApplied = current.mildDiscountBlocked = current.oneSideApplied = false;
       }
-      if (trial === unavailable.mildTaperTrial) current.taperApplied = false;
-      if (trial === unavailable.mildHealthTrial || trial === unavailable.lowRiskMildTrial || trial === unavailable.mildTaperTrial) {
+      if (trial === unavailable.mildTaperTrial || trial === unavailable.breadthTieTrial) current.taperApplied = false;
+      if (trial === unavailable.breadthTieTrial) current.tieApplied = false;
+      if (trial === unavailable.mildHealthTrial || trial === unavailable.lowRiskMildTrial || trial === unavailable.mildTaperTrial || trial === unavailable.breadthTieTrial) {
         current.proxyDiscountApplied = false;
         current.mildApplied = false;
       }
@@ -526,6 +527,27 @@ test('yield path simulation checks chronology, proper scores, Monte Carlo counts
     const invalid = structuredClone(snapshot);
     change(invalid);
     assert.throws(() => validateResearchSnapshot(invalid,snapshot,now), /yield path simulation/i);
+  }
+});
+
+test('tied breadth discount checks severity, dated evidence, votes and matched scoring', async () => {
+  const {validateBreadthTie}=await import('../lib/breadth-tie-validation.ts');
+  const trial=snapshot.breadthTieTrial;
+  assert.doesNotThrow(()=>validateBreadthTie(trial,snapshot));
+  for (const mutate of [
+    t=>{t.spec.tieWeight=.25;},
+    t=>{t.spec.heldOutStarts.pop();},
+    t=>{t.months.find(r=>r.breadthPermitsZ!==null).breadthPermitsVintage='2099-01-01';},
+    t=>{t.months.find(r=>r.breadthJobsZ!==null).breadthJobsScale=-1;},
+    t=>{const r=t.months.find(r=>r.tieBallot);r.tieBallot=false;},
+    t=>{const r=t.months.find(r=>r.tieEligible);r.tieRelativeCut+=.01;},
+    t=>{t.diagnosis.preOnsetDates.push('2021-09-01');},
+    t=>{t.observed.rolling120.probabilityBrier+=.001;},
+    t=>{t.replication.pairedVsPrior.gained++;},
+  ]) {
+    const copy=structuredClone(trial);
+    mutate(copy);
+    assert.throws(()=>validateBreadthTie(copy,snapshot));
   }
 });
 

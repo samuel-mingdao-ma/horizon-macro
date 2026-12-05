@@ -49,6 +49,7 @@ from one_side_health import build_one_side_health
 from mild_health import build_mild_health
 from low_risk_mild import build_low_risk_mild
 from mild_taper import build_mild_taper
+from breadth_tie import build_breadth_tie
 from health_vintages import load_health_vintages
 from segment_trial import build_segment_trial
 from turning_releases import load_releases
@@ -558,6 +559,10 @@ def main():
         expansion, momentum, legs, permits, snapshot['lowRiskMildTrial'], daily_calibration,
         permit_source=source['PERMIT'], releases=releases, refresh=refresh,
         csv_path=ROOT / 'public/data/mild-taper.csv', draw_csv_path=ROOT / 'public/data/mild-taper-draws.csv')
+    snapshot['breadthTieTrial'] = build_breadth_tie(
+        expansion, momentum, legs, permits, snapshot['mildTaperTrial'], daily_calibration,
+        permit_source=source['PERMIT'], releases=releases, refresh=refresh,
+        csv_path=ROOT / 'public/data/breadth-tie.csv', draw_csv_path=ROOT / 'public/data/breadth-tie-draws.csv')
     # A compact panel with observation-month sources and issue-month lagged inputs.
     download=panel.copy()
     download.index.name='issue_date'
