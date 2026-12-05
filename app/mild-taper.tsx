@@ -109,7 +109,7 @@ function MonthEvidence({trial,cohort,above}:{trial:MildTaperTrial;cohort:MildTap
 
 function ScoreAttribution({trial}:{trial:MildTaperTrial}) {
   const kept=trial.months.filter(r=>!r.excluded);
-  const changed=kept.filter(r=>Math.abs(r.probability-r.hardProbability)>1e-12);
+  const changed=kept.filter(r=>Math.abs(Math.round(r.probability*1e12)-Math.round(r.hardProbability*1e12))>1);
   const recent=kept.filter(r=>r.recent);
   const strict=recent.length>0 && recent.every(r=>r.primaryPaths.changedVsHard===0 && r.replicationPaths.changedVsHard===0);
   const c=trial.diagnosis.recentConcentration;
