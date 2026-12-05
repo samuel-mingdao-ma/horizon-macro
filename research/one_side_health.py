@@ -42,25 +42,26 @@ def _group(row):
             (True, True): "both", (False, False): "neither"}[qualifies]
 
 
-def _extend(previous, policy, index, locks):
+def _extend(previous, policy, index, locks, prefix="oneSide"):
     candidate = previous.copy()
     for date, row in policy.items():
         spell = index[date]
-        if spell is None or not row["oneSideEligible"]:
+        if spell is None or not row[prefix + "Eligible"]:
             continue
         ballots = locks[spell]
         can_apply = (ballots.sum(axis=0) == 1) | _supported(ballots)
         if can_apply.any():
-            candidate[date] = SupportedSchedule(previous[date], can_apply, row["oneSideRelativeCut"])
+            candidate[date] = SupportedSchedule(previous[date], can_apply, row[prefix + "RelativeCut"])
     return candidate
 
 
-def _observed(issue, r, original, schedules, donors):
+def _observed(issue, r, original, schedules, donors, prefix="oneSide"):
     raw, prior = original["rawProbability"], original["probability"]
-    authorized = r["oneSideEligible"] and (original["informativeSpells"] == 1 or original["multiSupported"])
+    eligible_cut = r[prefix + "RelativeCut"]
+    authorized = r[prefix + "Eligible"] and (original["informativeSpells"] == 1 or original["multiSupported"])
     p = prior
     if authorized and raw is not None:
-        p = min(prior, float(_continuous(raw, r["oneSideRelativeCut"])))
+        p = min(prior, float(_continuous(raw, eligible_cut)))
     record = dict(r, **_point_reading(issue, r, schedules, donors, p))
     for old, new in [
         ("probability", "priorProbability"), ("alert", "priorAlert"),
@@ -71,10 +72,10 @@ def _observed(issue, r, original, schedules, donors):
     ]:
         record[new] = original[old]
     y = r.get("target")
+    record[prefix + "Supported"] = authorized
+    record[prefix + "Applied"] = bool(prior is not None and p < prior - 1e-12)
     record.update(
-        oneSideSupported=authorized,
-        oneSideApplied=bool(prior is not None and p < prior - 1e-12),
-        fullRelativeCut=None if raw is None else max(original["fullRelativeCut"], r["oneSideRelativeCut"] if authorized else 0.0),
+        fullRelativeCut=None if raw is None else max(original["fullRelativeCut"], eligible_cut if authorized else 0.0),
         lossChangeVsPrior=None if y is None else (p - y)**2 - (prior - y)**2,
         lossChangeVsHard=None if y is None else (p - y)**2 - (original["hardProbability"] - y)**2,
     )
@@ -110,8 +111,21 @@ def build_one_side_health(
     expansion, momentum, legs, taper, parent, calibration, *, permit_source=None, releases=None,
     refresh=False, csv_path=None, draw_csv_path=None,
 ):
-    if parent["spec"]["id"] != PARENT["id"] or parent["spec"]["heldOutStarts"] != list(HELD):
-        raise ValueError("One-side health requires the four-exclusion proxy study")
+    return _build_health_extension(
+        expansion, momentum, legs, taper, parent, calibration, spec=SPEC, prefix="oneSide",
+        prepare_extra=None, candidate_extension=_extend, prior_extension=None, summarize=_diagnosis,
+        permit_source=permit_source, releases=releases, refresh=refresh, csv_path=csv_path, draw_csv_path=draw_csv_path,
+    )
+
+
+def _build_health_extension(
+    expansion, momentum, legs, taper, parent, calibration, *,
+    spec, prefix, prepare_extra, candidate_extension, prior_extension, summarize,
+    permit_source=None, releases=None, refresh=False, csv_path=None, draw_csv_path=None,
+):
+    """Refit matched plans on common histories and reprice all dated point, lag and inner-path schedules."""
+    if parent["spec"]["id"] != spec["parentId"] or parent["spec"]["heldOutStarts"] != list(HELD):
+        raise ValueError("Health extension requires its matched four-exclusion parent")
     calendar, subjects, live, _ = _prepare(expansion, momentum, legs)
     issues = [*subjects, live]
     rows, originals = taper["months"], [*parent["months"], parent["latest"]]
@@ -137,13 +151,15 @@ def build_one_side_health(
         eligible = bool(r["eligible"] and r["healthGroup"] in GROUPS[:2] and r["otherNonWorsening"] is True)
         r["oneSideEligible"] = eligible
         r["oneSideRelativeCut"] = float(ONE_SIDE_WEIGHT * WEIGHT * _cuts(r, True)[NARROW]) if eligible else 0.0
+    if prepare_extra is not None:
+        prepare_extra(policy, _omitted_dates(spells, excluded), refresh=refresh)
     index = _date_index(spells, policy.values())
     raw = {r["date"]: np.array([r["probability"]]) for r in rows}
     locks = _locks(plans, _votes(spells, raw, True, 1, _ramp), excluded)
-    book = _extend(_books(policy, index, locks)[1], policy, index, locks)
+    book = candidate_extension(_books(policy, index, locks)[1], policy, index, locks)
     bank = DonorBank.from_calibration(calibration)
     actual = [
-        _observed(i, policy[i.date], old, _issue_schedules(i.date, book), bank.before(calendar[i.positions[0]]))
+        _observed(i, policy[i.date], old, _issue_schedules(i.date, book), bank.before(calendar[i.positions[0]]), prefix)
         for i, old in zip(issues, originals, strict=True)
     ]
     trial, latest = actual[:-1], actual[-1]
@@ -153,7 +169,8 @@ def build_one_side_health(
     def run(batch):
         evaluate = _health_evaluator(
             parent[batch], subjects, calendar, calibration, bank, rows, spells, plans, index,
-            candidate_policy=policy, prior_policy=policy, prior_multi=True, candidate_extension=_extend,
+            candidate_policy=policy, prior_policy=policy, prior_multi=True,
+            candidate_extension=candidate_extension, prior_extension=prior_extension,
         )
         return _paired_bank(parent, batch, latest, kept, dated, excluded, evaluate)
 
@@ -161,12 +178,12 @@ def build_one_side_health(
     replication, second = run("replication")
     _write_csv(csv_path, _monthly_csv_rows(trial))
     _write_csv(draw_csv_path, chain(first, second))
-    diagnosis = _diagnosis(kept)
+    diagnosis = summarize(kept)
     affected = [s for s in diagnosis["bySpell"] if s["changedVsPrior"]]
     focus = min(affected, key=lambda s: (-abs(s["lossChangeVsPrior"]), s["spellStart"])) if affected else None
     start = focus["spellStart"] if focus else None
     return dict(
-        spec=SPEC, months=trial, latest=latest, observed=_windows(kept), inclusive=_windows(trial),
+        spec=spec, months=trial, latest=latest, observed=_windows(kept), inclusive=_windows(trial),
         episodes=_episode_leads(parent, rows, trial), primary=primary, replication=replication,
         diagnosis=diagnosis, concentration=dict(spellStart=start, n=focus["n"] if focus else 0,
             withoutSpell=_windows([r for r in kept if r["spellStart"] != start]) if focus else None),

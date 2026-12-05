@@ -46,6 +46,7 @@ from subthreshold_health import build_subthreshold_health
 from multi_donor_health import build_multi_donor_health
 from proxy_health import build_proxy_health
 from one_side_health import build_one_side_health
+from mild_health import build_mild_health
 from health_vintages import load_health_vintages
 from segment_trial import build_segment_trial
 from turning_releases import load_releases
@@ -543,6 +544,10 @@ def main():
         expansion, momentum, legs, permits, snapshot['proxyHealthTrial'], daily_calibration,
         permit_source=source['PERMIT'], releases=releases, refresh=refresh,
         csv_path=ROOT / 'public/data/one-side-health.csv', draw_csv_path=ROOT / 'public/data/one-side-health-draws.csv')
+    snapshot['mildHealthTrial'] = build_mild_health(
+        expansion, momentum, legs, permits, snapshot['oneSideHealthTrial'], daily_calibration,
+        permit_source=source['PERMIT'], releases=releases, refresh=refresh,
+        csv_path=ROOT / 'public/data/mild-health.csv', draw_csv_path=ROOT / 'public/data/mild-health-draws.csv')
     # A compact panel with observation-month sources and issue-month lagged inputs.
     download=panel.copy()
     download.index.name='issue_date'

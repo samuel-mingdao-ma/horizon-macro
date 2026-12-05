@@ -1,0 +1,29 @@
+.mh-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(1rem,5vw,4.5rem);max-width:54rem;margin:1.4rem 0 .7rem;}
+.mh-pair figure{margin:0;border-top:1px solid var(--li-line);padding-top:.85rem;}
+.mh-pair figcaption{font-weight:600;color:var(--li-ink);}
+.mh-median{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 .5rem;margin:.2rem 0 .8rem;font-variant-numeric:tabular-nums;}
+.mh-median strong{font:500 clamp(2.4rem,5vw,4.25rem)/1.12 var(--font-display);letter-spacing:-.055em;color:var(--li-green);}
+.mh-median span{color:var(--li-muted);font-size:.84rem;}
+.mh-bars{position:relative;display:flex;align-items:flex-end;gap:clamp(2px,.45vw,.4rem);height:5rem;border-bottom:1px solid var(--li-line);}
+.mh-bars i{background:#6d8e82;flex:1;max-width:2.8rem;}
+.mh-bars .mh-mild{background:var(--li-green);}
+.mh-bars .mh-unmeasured{background:var(--li-muted);}
+.mh-bars .mh-cut{position:absolute;left:0;right:0;border-top:1px dashed var(--li-ink);pointer-events:none;}
+.mh-study .mh-pair p{margin:.55rem 0;font-size:.9rem;}
+.mh-study .mh-legend{font-size:.83rem;color:var(--li-muted);}
+.mh-study :is(.mh-gates,.mh-raw-table) table{min-width:0;width:min(100%,50rem);}
+.mh-study :is(.mh-gates,.mh-raw-table) th{white-space:normal;}
+.mh-study .mh-months table{min-width:43rem;width:min(100%,62rem);}
+.mh-study .mh-months button{min-height:2rem;padding:.15rem 0;text-align:left;color:var(--li-green);background:none;border:0;cursor:pointer;font:inherit;text-decoration:underline;text-underline-offset:.25em;}
+.mh-months .mh-current{background:rgb(153 200 170 / 8%);}
+.mh-detail{max-width:55rem;padding:.65rem 0 0;border-top:1px solid var(--li-line);}
+.mh-study .mh-detail h3{font-size:1.22rem;color:var(--li-ink);margin:.35rem 0;}
+.mh-study .mh-attribution{max-width:66rem;margin:.4rem 0 1.7rem;}
+@media(max-width:560px){
+  .mh-pair{gap:1rem;}
+  .mh-pair figcaption{min-height:2.4em;}
+  .mh-median span{font-size:.77rem;}
+  .mh-bars{height:4.5rem;}
+  .mh-study :is(.mh-gates,.mh-raw-table) :is(th,td){padding:.55rem .34rem;font-size:.83rem;}
+  .mh-gates thead th:first-child,.mh-raw-table thead th:first-child{width:47%;}
+}

@@ -315,7 +315,7 @@ test('leading-indicator refresh preserves both the current comparisons and their
       for (const k of ['candidateLevelAlert','candidatePointAlert','candidateSupportYes','lag1Probability','lag3Probability','change1m','change3m']) current[k] = null;
       current.subthresholdApplied = false;
     }
-    for (const trial of [unavailable.multiDonorHealthTrial, unavailable.proxyHealthTrial, unavailable.oneSideHealthTrial]) {
+    for (const trial of [unavailable.multiDonorHealthTrial, unavailable.proxyHealthTrial, unavailable.oneSideHealthTrial, unavailable.mildHealthTrial]) {
       if (!trial) continue;
       const current = trial.latest;
       for (const key of ['rawProbability','hardProbability','probability','priorProbability','alert','priorAlert','levelAlert',
@@ -324,7 +324,11 @@ test('leading-indicator refresh preserves both the current comparisons and their
         'fullRelativeCut','priorFullRelativeCut']) current[key] = null;
       current.singleDonorApplied = current.multiDonorApplied = false;
       if (trial === unavailable.proxyHealthTrial || trial === unavailable.oneSideHealthTrial) current.proxyDiscountApplied = false;
-      if (trial === unavailable.oneSideHealthTrial) current.oneSideApplied = false;
+      if (trial === unavailable.oneSideHealthTrial || trial === unavailable.mildHealthTrial) current.oneSideApplied = false;
+      if (trial === unavailable.mildHealthTrial) {
+        current.proxyDiscountApplied = false;
+        current.mildApplied = false;
+      }
     }
     assert.doesNotThrow(() => validateResearchSnapshot(unavailable, snapshot, now));
   }
@@ -517,6 +521,27 @@ test('yield path simulation checks chronology, proper scores, Monte Carlo counts
     const invalid = structuredClone(snapshot);
     change(invalid);
     assert.throws(() => validateResearchSnapshot(invalid,snapshot,now), /yield path simulation/i);
+  }
+});
+
+test('mild deterioration obeys its frozen scale, same-vintage cutoff, paired score and severity comparison', async () => {
+  const {validateMildHealth} = await import('../lib/mild-health-validation.ts');
+  const trial = snapshot.mildHealthTrial;
+  assert.doesNotThrow(()=>validateMildHealth(trial,snapshot));
+  for (const mutate of [
+    t => { t.spec.mildThreshold=.51; },
+    t => { t.spec.volatilityWindow++; },
+    t => { const r=t.months.find(r=>r.mildReferenceN===60); r.mildReferenceEnd=r.featureDate; },
+    t => { const r=t.months.find(r=>r.mildZ>0); r.mildZ+=.001; },
+    t => { const r=t.months.find(r=>r.mildDeterioration); r.mildDeterioration=false; },
+    t => { t.diagnosis.recentWorsening.medianZ+=.001; },
+    t => { t.diagnosis.preRecessionWorsening.dates.pop(); },
+    t => { t.observed.earlierWithoutMay2006.probabilityBrier+=.001; },
+    t => { t.primary.pairedVsPrior.gained++; },
+  ]) {
+    const copy=structuredClone(trial);
+    mutate(copy);
+    assert.throws(()=>validateMildHealth(copy,snapshot), /mild health/i);
   }
 });
 
