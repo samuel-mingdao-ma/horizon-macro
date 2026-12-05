@@ -215,6 +215,34 @@ def _diagnosis(kept):
     )
 
 
+def _health_evaluator(cfg, subjects, calendar, calibration, bank, rows, spells, plans, index,
+                      *, candidate_policy, prior_policy, prior_multi):
+    """Fit the same dated permit ballots on each path, then replay two health/discount policies."""
+    def hooks(policy, use_multiple):
+        def blend(row):
+            return _single_cut if policy[row["date"]]["jointlyHealthy"] else _blended_cut
+
+        def build(fitted, shocks):
+            book = _books(policy, index, fitted)[1] if use_multiple else _schedules(policy, index, fitted)
+
+            def replay(issue, raw, initial_price, original):
+                return _replay(
+                    issue, shocks, bank.before(calendar[issue.positions[0]]),
+                    _issue_schedules(issue.date, book), raw, initial_price, original,
+                )
+            return replay
+        return blend, build
+
+    candidate_blend, candidate_replay = hooks(candidate_policy, True)
+    prior_blend, prior_replay = hooks(prior_policy, prior_multi)
+    return _path_evaluator(
+        cfg["n"], cfg["seed"], subjects, calendar, calibration, bank, rows, spells, plans, index,
+        {"candidate": (True, _ramp), "prior": (True, _ramp)},
+        cut_blends={"candidate": candidate_blend, "prior": prior_blend},
+        policy_replays={"candidate": candidate_replay, "prior": prior_replay},
+    )
+
+
 def build_multi_donor_health(
     expansion,
     momentum,
@@ -268,45 +296,11 @@ def build_multi_donor_health(
     dated = {r["date"]: r for r in trial}
     kept = [r for r in trial if not r["excluded"]]
 
-    def factory(which):
-        def build(fitted, shocks):
-            book = _books(policy, index, fitted)[which]
-
-            def replay(issue, raw, initial_price, original):
-                return _replay(
-                    issue,
-                    shocks,
-                    donors(issue),
-                    _issue_schedules(issue.date, book),
-                    raw,
-                    initial_price,
-                    original,
-                )
-
-            return replay
-
-        return build
-
     def run(batch):
         cfg = parent[batch]
-
-        def blend(row):
-            return _single_cut if policy[row["date"]]["jointlyHealthy"] else _blended_cut
-
-        evaluate = _path_evaluator(
-            cfg["n"],
-            cfg["seed"],
-            subjects,
-            calendar,
-            calibration,
-            bank,
-            rows,
-            spells,
-            plans,
-            index,
-            {"candidate": (True, _ramp), "prior": (True, _ramp)},
-            cut_blends={"candidate": blend, "prior": blend},
-            policy_replays={"candidate": factory(1), "prior": factory(0)},
+        evaluate = _health_evaluator(
+            cfg, subjects, calendar, calibration, bank, rows, spells, plans, index,
+            candidate_policy=policy, prior_policy=policy, prior_multi=False,
         )
         return _paired_bank(parent, batch, latest, kept, dated, excluded, evaluate)
 

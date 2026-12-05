@@ -315,13 +315,15 @@ test('leading-indicator refresh preserves both the current comparisons and their
       for (const k of ['candidateLevelAlert','candidatePointAlert','candidateSupportYes','lag1Probability','lag3Probability','change1m','change3m']) current[k] = null;
       current.subthresholdApplied = false;
     }
-    if (unavailable.multiDonorHealthTrial) {
-      const current = unavailable.multiDonorHealthTrial.latest;
+    for (const trial of [unavailable.multiDonorHealthTrial, unavailable.proxyHealthTrial]) {
+      if (!trial) continue;
+      const current = trial.latest;
       for (const key of ['rawProbability','hardProbability','probability','priorProbability','alert','priorAlert','levelAlert',
         'candidateLevelAlert','candidatePointAlert','candidateSupportYes','lag1Probability','lag3Probability','change1m','change3m',
         'priorLevelAlert','priorPointAlert','priorSupportYes','priorLag1Probability','priorLag3Probability','priorChange1m','priorChange3m',
         'fullRelativeCut','priorFullRelativeCut']) current[key] = null;
       current.singleDonorApplied = current.multiDonorApplied = false;
+      if (trial === unavailable.proxyHealthTrial) current.proxyDiscountApplied = false;
     }
     assert.doesNotThrow(() => validateResearchSnapshot(unavailable, snapshot, now));
   }
@@ -514,6 +516,28 @@ test('yield path simulation checks chronology, proper scores, Monte Carlo counts
     const invalid = structuredClone(snapshot);
     change(invalid);
     assert.throws(() => validateResearchSnapshot(invalid,snapshot,now), /yield path simulation/i);
+  }
+});
+
+test('substitute ranks use dated evidence, preserve original readings, and reproduce the held-out scores', async () => {
+  const {validateProxyHealth} = await import('../lib/proxy-health-validation.ts');
+  const trial = snapshot.proxyHealthTrial;
+  assert.doesNotThrow(() => validateProxyHealth(trial, snapshot));
+  for (const mutate of [
+    t => { t.spec.heldOutStarts.pop(); },
+    t => { t.diagnosis.native.bothMissing++; },
+    t => { t.diagnosis.effective.complete--; },
+    t => { const r=t.months.find(r => r.claimsRank !== null); r.claimsRankSource='proxy'; },
+    t => { const r=t.months.find(r => r.creditRankSource === 'proxy'); r.creditProxyVintage=r.date; },
+    t => { const r=t.months.find(r => r.creditProxyConfirmationUrl); r.creditProxyConfirmationUrl=r.creditProxySourceUrl; },
+    t => { const r=t.months.find(r => r.employmentProxyRank !== null); r.employmentProxyBelow++; },
+    t => { t.observed.rolling120.probabilityBrier += .0001; },
+    t => { t.episodes[0].lead++; },
+    t => { t.replication.pairedVsPrior.gained++; },
+  ]) {
+    const copy = structuredClone(trial);
+    mutate(copy);
+    assert.throws(() => validateProxyHealth(copy, snapshot), /proxy health/i);
   }
 });
 

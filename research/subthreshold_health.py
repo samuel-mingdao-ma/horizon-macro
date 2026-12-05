@@ -219,7 +219,7 @@ def _observed_reading(issue, archive, schedules, donors):
     )
 
 
-def _policy_rows(expansion, parent, issues, spells, history, excluded, refresh=False):
+def _policy_rows(expansion, parent, issues, spells, history, excluded, refresh=False, *, partial_native=False):
     originals = [*parent["months"], parent["latest"]]
     rows = {}
     for r in originals:
@@ -243,7 +243,7 @@ def _policy_rows(expansion, parent, issues, spells, history, excluded, refresh=F
             observedSignals=sum(v is not None for v in votes),
         )
         rows[d] = dict(rec, eligible=growth is not None and growth < 0 and _weak(rec), jointlyHealthy=False)
-        if rows[d]["eligible"] and d > max(FIRST.values()):
+        if rows[d]["eligible"] and d > (min(FIRST.values()) if partial_native else max(FIRST.values())):
             extra.append(rows[d])
     if extra:
         # A missing vintage withholds the single-donor cut, just as for scored dates.
@@ -257,7 +257,7 @@ def _policy_rows(expansion, parent, issues, spells, history, excluded, refresh=F
             extra, load_health_vintages([r["date"] for r in extra], refresh=refresh), omit
         )
         for row in extra:
-            row["jointlyHealthy"] = ranks[row["date"]]["jointlyHealthy"]
+            row.update(ranks[row["date"]])
     return rows
 
 

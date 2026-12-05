@@ -103,14 +103,20 @@ function ContractionVotes({trial,contracting}:{trial:MultiDonorHealthTrial;contr
   </section>;
 }
 
-function ObservedResults({trial}:{trial:MultiDonorHealthTrial}) {
+export function ObservedResults({trial, priorLabel='Previous rule, refitted', candidateLabel='Multi-reference rule', finding}:{
+  trial:Pick<MultiDonorHealthTrial,'observed'|'episodes'|'concentration'>;
+  priorLabel?:string;
+  candidateLabel?:string;
+  finding?:string;
+}) {
   const lead=trial.episodes.find(r=>r.onsetDate.startsWith('2001'));
   const c=trial.concentration;
   return <section className="li-section" aria-labelledby="mdh-results">
     <h2 id="mdh-results">Forecast errors and warning dates</h2>
+    {finding && <p><strong>{finding}</strong></p>}
     <p>Lower Brier means a smaller average squared error in the twelve-month recession probabilities. All three columns score the same expansion months after the four exclusions.</p>
     <div className="li-scroll mdh-wide" role="region" aria-label="Brier scores for three policies and observed false alarms" tabIndex={0}>
-      <table><thead><tr><th scope="col">Scoring window</th><th scope="col">Hard screen</th><th scope="col">Previous rule, refitted</th><th scope="col">Multi-reference rule</th><th scope="col">False alarms<small>New / 30% line</small></th></tr></thead>
+      <table><thead><tr><th scope="col">Scoring window</th><th scope="col">Hard screen</th><th scope="col">{priorLabel}</th><th scope="col">{candidateLabel}</th><th scope="col">False alarms<small>New / 30% line</small></th></tr></thead>
         <tbody>{windows.map(([key,label])=>{
           const s=trial.observed[key];
           return <tr key={key}><th scope="row">{label}<small>{count(s.n)} months</small></th>
@@ -122,7 +128,10 @@ function ObservedResults({trial}:{trial:MultiDonorHealthTrial}) {
   </section>;
 }
 
-function YieldPaths({trial}:{trial:MultiDonorHealthTrial}) {
+export function YieldPaths({trial, download='multidonorhealthdraws'}:{
+  trial:Pick<MultiDonorHealthTrial,'spec'|'primary'|'replication'>;
+  download?:string;
+}) {
   const none=batches.every(([id])=>trial[id].gates.fullBetter.passed===0 && trial[id].gates.recentBetter.passed===0);
   return <section className="li-section" aria-labelledby="mdh-sims">
     <h2 id="mdh-sims">Joint passes under historical yield changes</h2>
@@ -132,13 +141,13 @@ function YieldPaths({trial}:{trial:MultiDonorHealthTrial}) {
       return <div className="ms-rate" key={id}><div>{label}<small>{count(g.passed)} / {count(trial[id].n)} pass</small></div>
         <strong>{pct(g.rate)}</strong><div className="ms-meter" aria-hidden="true"><span style={{width:pct(g.rate)}}/><i style={{left:pct(trial.spec.targetPassRate)}}/></div></div>;
     })}<figcaption><i/> Joint-pass target. Both batches use the same historical economic episodes.</figcaption></figure>
-    {none && <p>Across both batches, zero paths produce a strict full-sample or recent-decade Brier win. Matching the hard screen falls short of both score conditions.</p>}
+    {none && <p>Across both batches, zero paths produce a strict full-sample or recent-decade Brier win. A joint pass requires improvement in both windows.</p>}
     <details><summary>Pass rate for each condition</summary>
       <div className="li-scroll" role="region" aria-label="Joint simulation gates" tabIndex={0}><table><thead><tr><th scope="col">Condition</th>{batches.map(([k,l])=><th scope="col" key={k}>{l}</th>)}</tr></thead><tbody>
         {gates.map(([g,label])=><tr key={g}><th scope="row">{label}</th>{batches.map(([k])=><td key={k}>{pct(trial[k].gates[g].rate)}</td>)}</tr>)}</tbody></table></div>
       <p className="li-note">The yield replay recalculates current and lagged risk, its rate of change and the majority-confirmed warning. The false-alarm limits use the observed and simulated 30% rules, both before and after the scoring exclusions. The full and recent score tests also preserve the previous expansion-model comparisons.</p>
     </details>
-    <a className="li-download" href="/api/download?file=multidonorhealthdraws"><Download size={16} aria-hidden="true"/>Simulation records</a>
+    <a className="li-download" href={'/api/download?file='+download}><Download size={16} aria-hidden="true"/>Simulation records</a>
   </section>;
 }
 
