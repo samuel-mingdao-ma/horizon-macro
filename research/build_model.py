@@ -78,6 +78,8 @@ def iso(d):
 
 
 def clean(x):
+    if isinstance(x, np.bool_):
+        return bool(x)
     if isinstance(x, (np.floating, float)):
         return None if not np.isfinite(x) else round(float(x), 12)
     if isinstance(x, (np.integer,)):
