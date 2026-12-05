@@ -281,12 +281,13 @@ def _path_evaluator(
         choose_blend = blends.get(policy)
         factory = (policy_replays or {}).get(policy)
         replay = factory(locks, shocks) if factory else None
-        if compare in (policy_replays or {}):
-            raise ValueError("A repriced warning comparator requires its own replay")
-        if observe is not None:
+        compare_paths = observe is not None or observe_alerts is not None
+        if compare_paths:
             other_smooth, other_activation = policies[compare]
             other_locks = _locks(plans, votes[policies[compare]], excluded)
             choose_other_blend = blends.get(compare)
+            other_factory = (policy_replays or {}).get(compare)
+            other_replay = other_factory(other_locks, shocks) if other_factory else None
         reduced = {k: np.zeros((3, n)) for k in WINDOWS}
         removed = {k: np.zeros((3, n)) for k in WINDOWS} if details else None
         quiet_counts = np.zeros((2, 2, n), int)
@@ -302,13 +303,17 @@ def _path_evaluator(
             base = flags[date]
             if replay:
                 p, base = replay(issue, raw, p, base)
-            if observe is not None:
+            if compare_paths:
                 other_blend = choose_other_blend(r) if choose_other_blend else _blended_cut
                 alt = _forecast(raw, r, i, other_locks, other_smooth, other_activation, other_blend)
-                observe(r, raw, hard, p, alt)
+                other_base = flags[date]
+                if other_replay:
+                    alt, other_base = other_replay(issue, raw, alt, other_base)
+                if observe is not None:
+                    observe(r, raw, hard, p, alt)
             alarm = _warning(base, p, "primary", _macro_support(r))
             if observe_alerts is not None:
-                prior_alarm = _warning(flags[date], alt, "primary", _macro_support(r))
+                prior_alarm = _warning(other_base, alt, "primary", _macro_support(r))
                 observe_alerts(r, alarm, prior_alarm)
             if date == MAY:
                 may = alarm
