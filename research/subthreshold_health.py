@@ -125,8 +125,9 @@ def _replay(issue, shocks, donors, schedules, raw, prior, original):
     pivot = spreads[(len(spreads) - 1) // 2 if issue.model.beta >= 0 else len(spreads) // 2]
     pairs = shocks[issue.positions[-1], yes].copy()
     pairs[:, 1] += pivot
-    # Every schedule is monotone. If the pivotal inner level already exceeds 30%, a
-    # strict majority follows regardless of the pace component. Enumerate numerical ties.
+    # The level predicate is monotone: the old cut preserves the raw 30% decision,
+    # and the small continuous schedule increases with raw risk. A pivotal level
+    # above the line guarantees a majority. Enumerate near-boundaries and pace cases.
     easy = _priced(issue.model, 3, pairs, schedules, yes) > LOWER + 1e-8
     base[yes[easy]] = True
     for chunk in range(0, len(yes[~easy]), 96):

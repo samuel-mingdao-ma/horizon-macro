@@ -151,6 +151,26 @@ class SubthresholdReplay(unittest.TestCase):
                                          ("probabilityBrier", "probability")):
                     self.assertAlmostEqual(summary[key], np.mean([(r[probability] - r["target"])**2 for r in rows]))
 
+    def test_concentration_removes_the_entire_shared_contraction(self):
+        concentration = self.study["concentration"]
+        cases = {r["date"]: r for r in self.study["months"]}
+        spell = cases["2018-11-01"]["spellStart"]
+        self.assertEqual(spell, cases["2018-12-01"]["spellStart"])
+        self.assertEqual(concentration["spellStart"], spell)
+        removed = [r for r in cases.values() if r["spellStart"] == spell and not r["excluded"]]
+        self.assertEqual(concentration["n"], len(removed))
+        self.assertEqual(concentration["positiveN"], sum(r["target"] for r in removed))
+        self.assertEqual(
+            concentration["changedMonths"], [r["date"] for r in removed if abs(r["lossChangeVsPrior"]) > 1e-12]
+        )
+        for k in ("all", "rolling120"):
+            other = [r for r in cases.values() if not r["excluded"] and r["spellStart"] != spell
+                     and (k == "all" or r["recent"])]
+            summary = concentration["withoutSpell"][k]
+            self.assertEqual(summary["n"], len(other))
+            for field, price in (("probabilityBrier", "probability"), ("hardBrier", "hardProbability")):
+                self.assertAlmostEqual(summary[field], np.mean([(r[price] - r["target"]) ** 2 for r in other]))
+
     def test_both_path_batches_apply_every_gate_on_the_same_draw(self):
         for batch in ("primary", "replication"):
             result = self.study[batch]
