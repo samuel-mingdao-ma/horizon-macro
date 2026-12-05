@@ -45,8 +45,8 @@ class VintageSources(unittest.TestCase):
         f = pd.DataFrame({"featureDate": [pd.Timestamp("2019-03-01")], "claimsGrowth12": [0.5],
                           "credit": [-0.2], "vintageDate": ["2019-04-30"]}).set_index("featureDate")
         with tempfile.TemporaryDirectory() as directory, patch("health_vintages._issue_history", return_value=f) as fetch:
-            with self.assertRaises(FileNotFoundError):
-                load_health_vintages([issue], cache=directory)
+            self.assertTrue(load_health_vintages([issue], cache=directory).empty)
+            fetch.assert_not_called()
             loaded = load_health_vintages([issue], cache=directory, refresh=True)
             again = load_health_vintages([issue], cache=directory, refresh=True)
             pd.testing.assert_frame_equal(loaded, again)

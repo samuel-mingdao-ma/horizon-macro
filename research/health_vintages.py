@@ -2,6 +2,7 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from io import StringIO
+import logging
 import os
 from pathlib import Path
 import tempfile
@@ -88,8 +89,12 @@ def load_health_vintages(issue_dates, *, refresh=False, cache=CACHE):
         path = cache / (issue.date().isoformat()+'.csv.gz')
         if not path.is_file():
             if not refresh:
-                raise FileNotFoundError(f'Missing archived health signals for {issue.date()}')
-            history = _issue_history(issue)
+                return None
+            try:
+                history = _issue_history(issue)
+            except RuntimeError as exc:
+                logging.warning('No verified ALFRED ranks for %s; will retry on refresh: %s', issue.date(), exc)
+                return None
             cache.mkdir(parents=True, exist_ok=True)
             with tempfile.NamedTemporaryFile(dir=cache, delete=False) as tmp:
                 temp = Path(tmp.name)
@@ -108,8 +113,9 @@ def load_health_vintages(issue_dates, *, refresh=False, cache=CACHE):
             raise ValueError(f'Invalid cached health vintage for {issue.date()}')
         return history[COLUMNS]
 
-    if not dates:
-        empty = pd.MultiIndex.from_arrays([pd.DatetimeIndex([]),pd.DatetimeIndex([])],names=['issueDate','featureDate'])
-        return pd.DataFrame(index=empty,columns=COLUMNS,dtype=float)
     with ThreadPoolExecutor(max_workers=4) as pool:
-        return pd.concat(list(pool.map(read, dates)), keys=dates, names=['issueDate','featureDate'])
+        available = {date: frame for date, frame in zip(dates, pool.map(read, dates), strict=True) if frame is not None}
+    if available:
+        return pd.concat(available, names=['issueDate','featureDate'])
+    empty = pd.MultiIndex.from_arrays([pd.DatetimeIndex([]),pd.DatetimeIndex([])],names=['issueDate','featureDate'])
+    return pd.DataFrame(index=empty,columns=COLUMNS,dtype=float)
