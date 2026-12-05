@@ -67,6 +67,7 @@ python3 research/test_one_side_direction.py
 python3 research/test_one_side_health.py
 python3 research/test_mild_volatility.py
 python3 research/test_mild_health.py
+python3 research/test_low_risk_mild.py
 python3 research/test_health_vintages.py
 python3 research/test_curve_stability_receipts.py
 node --test scripts/*.test.mjs

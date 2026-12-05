@@ -42,7 +42,7 @@ def _group(row):
             (True, True): "both", (False, False): "neither"}[qualifies]
 
 
-def _extend(previous, policy, index, locks, prefix="oneSide"):
+def _extend(previous, policy, index, locks, prefix="oneSide", *, raw_ceiling=None):
     candidate = previous.copy()
     for date, row in policy.items():
         spell = index[date]
@@ -51,17 +51,28 @@ def _extend(previous, policy, index, locks, prefix="oneSide"):
         ballots = locks[spell]
         can_apply = (ballots.sum(axis=0) == 1) | _supported(ballots)
         if can_apply.any():
-            candidate[date] = SupportedSchedule(previous[date], can_apply, row[prefix + "RelativeCut"])
+            candidate[date] = SupportedSchedule(previous[date], can_apply, row[prefix + "RelativeCut"], raw_ceiling)
     return candidate
 
 
-def _observed(issue, r, original, schedules, donors, prefix="oneSide"):
+def _extension_price(r, original, prefix):
     raw, prior = original["rawProbability"], original["probability"]
     eligible_cut = r[prefix + "RelativeCut"]
     authorized = r[prefix + "Eligible"] and (original["informativeSpells"] == 1 or original["multiSupported"])
     p = prior
     if authorized and raw is not None:
         p = min(prior, float(_continuous(raw, eligible_cut)))
+    fields = {
+        prefix + "Supported": authorized,
+        prefix + "Applied": bool(prior is not None and p < prior - 1e-12),
+    }
+    full = None if raw is None else max(original["fullRelativeCut"], eligible_cut if authorized else 0.0)
+    return p, full, fields
+
+
+def _observed(issue, r, original, schedules, donors, prefix="oneSide", point_rule=_extension_price):
+    prior = original["probability"]
+    p, full, fields = point_rule(r, original, prefix)
     record = dict(r, **_point_reading(issue, r, schedules, donors, p))
     for old, new in [
         ("probability", "priorProbability"), ("alert", "priorAlert"),
@@ -72,10 +83,9 @@ def _observed(issue, r, original, schedules, donors, prefix="oneSide"):
     ]:
         record[new] = original[old]
     y = r.get("target")
-    record[prefix + "Supported"] = authorized
-    record[prefix + "Applied"] = bool(prior is not None and p < prior - 1e-12)
+    record.update(fields)
     record.update(
-        fullRelativeCut=None if raw is None else max(original["fullRelativeCut"], eligible_cut if authorized else 0.0),
+        fullRelativeCut=full,
         lossChangeVsPrior=None if y is None else (p - y)**2 - (prior - y)**2,
         lossChangeVsHard=None if y is None else (p - y)**2 - (original["hardProbability"] - y)**2,
     )
@@ -120,7 +130,7 @@ def build_one_side_health(
 
 def _build_health_extension(
     expansion, momentum, legs, taper, parent, calibration, *,
-    spec, prefix, prepare_extra, candidate_extension, prior_extension, summarize,
+    spec, prefix, prepare_extra, candidate_extension, prior_extension, summarize, point_rule=_extension_price,
     permit_source=None, releases=None, refresh=False, csv_path=None, draw_csv_path=None,
 ):
     """Refit matched plans on common histories and reprice all dated point, lag and inner-path schedules."""
@@ -159,7 +169,7 @@ def _build_health_extension(
     book = candidate_extension(_books(policy, index, locks)[1], policy, index, locks)
     bank = DonorBank.from_calibration(calibration)
     actual = [
-        _observed(i, policy[i.date], old, _issue_schedules(i.date, book), bank.before(calendar[i.positions[0]]), prefix)
+        _observed(i, policy[i.date], old, _issue_schedules(i.date, book), bank.before(calendar[i.positions[0]]), prefix, point_rule)
         for i, old in zip(issues, originals, strict=True)
     ]
     trial, latest = actual[:-1], actual[-1]

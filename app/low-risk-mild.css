@@ -1,0 +1,30 @@
+.lrm-chart {max-width:52rem;margin:1.6rem 0 1.1rem;font-variant-numeric:tabular-nums;}
+.lrm-axis,.lrm-row {display:grid;grid-template-columns:6rem minmax(0,1fr) 8rem;gap:1.2rem;align-items:center;}
+.lrm-axis {padding:0 .65rem .55rem;color:var(--li-muted);font-size:.82rem;}
+.lrm-axis>div {display:flex;justify-content:space-between;position:relative;}
+.lrm-axis b {position:absolute;transform:translateX(-50%);top:0;font-weight:600;white-space:nowrap;color:var(--li-permits);}
+.lrm-row {width:100%;padding:.6rem .65rem;margin:0;text-align:left;background:transparent;border:0;border-top:1px solid var(--li-line);border-radius:0;color:var(--li-ink);cursor:pointer;font:inherit;}
+.lrm-row:last-child {border-bottom:1px solid var(--li-line);}
+.lrm-row:hover,.lrm-row[aria-pressed=true] {background:#20281f;}
+.lrm-row:focus-visible {outline:2px solid var(--li-green);outline-offset:1px;position:relative;z-index:1;}
+.lrm-row>span:last-child {font-weight:600;}
+.lrm-row small {display:block;color:var(--li-text);font-size:.77rem;font-weight:400;}
+.lrm-track {position:relative;display:block;height:.38rem;background:var(--li-line);}
+.lrm-track>span {display:block;height:100%;background:var(--li-green);}
+.lrm-track i {position:absolute;top:-.38rem;bottom:-.38rem;width:2px;background:var(--li-permits);}
+.lrm-case {max-width:52rem;padding:.75rem .7rem 0;}
+.lrm-case dl {display:flex;flex-wrap:wrap;gap:.65rem 2.3rem;margin:.7rem 0 0;}
+.lrm-case dt {color:var(--li-muted);font-size:.83rem;}
+.lrm-case dd {margin:.15rem 0 0;color:var(--li-ink);font-size:1.08rem;font-variant-numeric:tabular-nums;}
+.lrm-study .lrm-case p {font-size:.94rem;}
+.lrm-omission {border-left:2px solid var(--li-permits);margin-top:1.4rem;padding:.25rem 0 .25rem 1rem;}
+@media(max-width:650px) {
+  .lrm-axis,.lrm-row {grid-template-columns:minmax(4.1rem, .85fr) minmax(0,1.8fr) minmax(4.9rem,1fr);gap:.65rem;}
+  .lrm-axis,.lrm-row {padding-left:.3rem;padding-right:.25rem;}
+  .lrm-axis {font-size:.73rem;}
+  .lrm-row {font-size:.9rem;}
+  .lrm-case {padding:.6rem .3rem 0;}
+}
+@media(max-width:410px) {
+  .lrm-axis>div>span:first-child {visibility:hidden;}
+}

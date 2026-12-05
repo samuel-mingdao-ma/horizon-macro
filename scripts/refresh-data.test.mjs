@@ -315,7 +315,7 @@ test('leading-indicator refresh preserves both the current comparisons and their
       for (const k of ['candidateLevelAlert','candidatePointAlert','candidateSupportYes','lag1Probability','lag3Probability','change1m','change3m']) current[k] = null;
       current.subthresholdApplied = false;
     }
-    for (const trial of [unavailable.multiDonorHealthTrial, unavailable.proxyHealthTrial, unavailable.oneSideHealthTrial, unavailable.mildHealthTrial]) {
+    for (const trial of [unavailable.multiDonorHealthTrial, unavailable.proxyHealthTrial, unavailable.oneSideHealthTrial, unavailable.mildHealthTrial, unavailable.lowRiskMildTrial]) {
       if (!trial) continue;
       const current = trial.latest;
       for (const key of ['rawProbability','hardProbability','probability','priorProbability','alert','priorAlert','levelAlert',
@@ -325,7 +325,11 @@ test('leading-indicator refresh preserves both the current comparisons and their
       current.singleDonorApplied = current.multiDonorApplied = false;
       if (trial === unavailable.proxyHealthTrial || trial === unavailable.oneSideHealthTrial) current.proxyDiscountApplied = false;
       if (trial === unavailable.oneSideHealthTrial || trial === unavailable.mildHealthTrial) current.oneSideApplied = false;
-      if (trial === unavailable.mildHealthTrial) {
+      if (trial === unavailable.lowRiskMildTrial) {
+        current.beforeMildProbability = current.belowRawWarning = null;
+        current.lowRiskMildApplied = current.mildDiscountBlocked = current.oneSideApplied = false;
+      }
+      if (trial === unavailable.mildHealthTrial || trial === unavailable.lowRiskMildTrial) {
         current.proxyDiscountApplied = false;
         current.mildApplied = false;
       }
@@ -521,6 +525,27 @@ test('yield path simulation checks chronology, proper scores, Monte Carlo counts
     const invalid = structuredClone(snapshot);
     change(invalid);
     assert.throws(() => validateResearchSnapshot(invalid,snapshot,now), /yield path simulation/i);
+  }
+});
+
+test('raw-risk ceiling preserves original prices, four-case attribution and spell-level score dependence', async () => {
+  const {validateLowRiskMild} = await import('../lib/low-risk-mild-validation.ts');
+  const trial = snapshot.lowRiskMildTrial;
+  assert.doesNotThrow(()=>validateLowRiskMild(trial,snapshot));
+  for (const mutate of [
+    t => { t.spec.rawRiskCeiling=.31; },
+    t => { t.spec.heldOutStarts.shift(); },
+    t => { const r=t.months.find(r=>r.mildDiscountBlocked); r.probability=r.priorProbability; },
+    t => { const r=t.months.find(r=>r.belowRawWarning); r.belowRawWarning=false; },
+    t => { const r=t.months.find(r=>r.lowRiskMildApplied); r.beforeMildProbability+=.001; },
+    t => { t.diagnosis.byRawBand.below.medianRaw+=.01; },
+    t => { t.diagnosis.recentConcentration.withoutSpell.rolling120.hardBrier+=.01; },
+    t => { t.observed.earlierWithoutMay2006.probabilityBrier+=.001; },
+    t => { t.primary.pairedVsPrior.gained++; },
+  ]) {
+    const copy=structuredClone(trial);
+    mutate(copy);
+    assert.throws(()=>validateLowRiskMild(copy,snapshot), /low-risk mild/i);
   }
 });
 

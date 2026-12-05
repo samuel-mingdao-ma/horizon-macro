@@ -16,20 +16,31 @@ type Check = (ok:unknown,message:string)=>void;
 // Rebuild the scorecards from the parent prices and each study's separately verified eligibility rule.
 export function verifyDiscountReplay(t:Row,parent:Row,input:Row,field:'oneSide'|'mild',weight:number,
   qualifies:(r:Row,prior:Row)=>boolean, check:Check) {
-  check(Array.isArray(t.months) && t.months.length===parent.months.length,'lost forecast origins');
-  const scored=[...t.months,t.latest].map((r:Row,i:number)=>{
-    const live=i===t.months.length, old=live?parent.latest:parent.months[i], ref=live?input.latest:input.months[i];
-    check(r && healthEvidence.every(k=>r[k]===old[k]) && names.every(k=>r.votesByWidth?.[k]===old.votesByWidth[k]),
-      'changed the base forecasts, rankings, ballot history or exclusions');
+  return verifyHealthReplay(t,parent,input,field+'Applied',(r,old)=>{
     const eligible=qualifies(r,old) && r.eligible;
     const supported=eligible && (r.informativeSpells===1 || r.multiSupported);
     const cut=eligible ? weight*r.pilotRelativeCut : 0;
     const raw=r.rawProbability, prior=old.probability;
     const p=raw===null?null:supported?Math.min(prior,raw*(1-cut*Math.min(raw/.40,1))):prior;
     check(r[field+'Eligible']===eligible && r[field+'Supported']===supported && same(r[field+'RelativeCut'],cut) &&
-      r[field+'Applied']===(p!==null && prior-p>1e-12) && same(r.probability,p) && same(r.priorProbability,prior) &&
-      same(r.lossChangeVsPrior,live?null:(p-prior)*(p+prior-2*r.target)) &&
-      same(r.lossChangeVsHard,live?null:(p-r.hardProbability)*(p+r.hardProbability-2*r.target)), 'mispriced the conditional discount or its loss');
+      r[field+'Applied']===(p!==null && prior-p>1e-12), 'misapplied the conditional discount');
+    return p;
+  },check).contractions;
+}
+
+// A gated experiment can revoke an earlier discount. Verify its policy price separately
+// while sharing the same target windows, paired paths, calendar leads and false-alarm caps.
+export function verifyHealthReplay(t:Row,parent:Row,input:Row,changedField:string,
+  price:(r:Row,old:Row,i:number)=>number|null,check:Check) {
+  check(Array.isArray(t.months) && t.months.length===parent.months.length,'lost forecast origins');
+  const scored=[...t.months,t.latest].map((r:Row,i:number)=>{
+    const live=i===t.months.length, old=live?parent.latest:parent.months[i], ref=live?input.latest:input.months[i];
+    check(r && healthEvidence.every(k=>r[k]===old[k]) && names.every(k=>r.votesByWidth?.[k]===old.votesByWidth[k]),
+      'changed the base forecasts, rankings, ballot history or exclusions');
+    const prior=old.probability, p=price(r,old,i);
+    check(same(r.probability,p) && same(r.priorProbability,prior) &&
+      same(r.lossChangeVsPrior,live || p===null?null:(p-prior)*(p+prior-2*r.target)) &&
+      same(r.lossChangeVsHard,live || p===null?null:(p-r.hardProbability)*(p+r.hardProbability-2*r.target)), 'mispriced the conditional discount or its loss');
     check(r.priorAlert===old.alert && r.priorSupportYes===old.candidateSupportYes,'changed the matched warning');
     if (p===null) check(r.alert===null && r.candidateSupportYes===null && r.candidatePointAlert===null && r.candidateLevelAlert===null,'issued an unavailable warning');
     else {
@@ -49,19 +60,23 @@ export function verifyDiscountReplay(t:Row,parent:Row,input:Row,field:'oneSide'|
       check(a && ['changedVsHard','changedVsPrior','alertChangedVsPrior'].every(k=>Number.isInteger(a[k]) && a[k]>=0 && a[k]<=parent[b].n) &&
         Number.isFinite(a.meanLossChangeVsPrior) && Number.isFinite(a.meanLossChangeVsHard),'lost path attribution');
     }
+    if (live || p===null) {
+      check(live,'lost a scored probability');
+      return null;
+    }
     return {row:{source:ref,start:r.spellStart,candidate:[],previous:[]},p,prior,alert:r.alert,priorAlert:r.priorAlert};
-  }).slice(0,-1);
+  }).filter(r=>r!==null);
   const retained=scored.filter((_,i)=>!t.months[i].excluded);
   verifyWindows(t.observed,retained,check);
   verifyWindows(t.inclusive,scored,check);
   const rows:Row[]=t.months.filter((r:Row)=>!r.excluded), contractions=rows.filter(r=>r.spellStart);
   const diag=t.diagnosis, spells=new Set(contractions.map(r=>r.spellStart));
   check(diag && diag.retained===rows.length && diag.contraction===contractions.length && diag.spells===spells.size &&
-    diag.changedVsPrior===rows.filter(r=>r[field+'Applied']).length && diag.changedVsHard===t.observed.all.changedVsHard,'changed cohort coverage');
+    diag.changedVsPrior===rows.filter(r=>r[changedField]).length && diag.changedVsHard===t.observed.all.changedVsHard,'changed cohort coverage');
   check(diag.bySpell?.length===spells.size,'lost a retained contraction');
   for (const start of spells) {
     const g=contractions.filter(r=>r.spellStart===start), s=diag.bySpell.find((x:Row)=>x.spellStart===start);
-    check(s && s.n===g.length && s.changedVsPrior===g.filter(r=>r[field+'Applied']).length &&
+    check(s && s.n===g.length && s.changedVsPrior===g.filter(r=>r[changedField]).length &&
       ['lossChangeVsPrior','lossChangeVsHard'].every(k=>same(s[k],g.reduce((a,r)=>a+r[k],0))),'misstated spell contribution');
   }
   const c=t.concentration;
@@ -85,5 +100,5 @@ export function verifyDiscountReplay(t:Row,parent:Row,input:Row,field:'oneSide'|
       g.scores.passed<=Math.min(g.fullBetter.passed,g.recentBetter.passed,g.earlyNoWorse.passed),'changed a joint gate');
     validatePaired(bank.pairedVsPrior,g.priorJoint,g.joint,bank.n,check);
   }
-  return contractions;
+  return {contractions,retained};
 }

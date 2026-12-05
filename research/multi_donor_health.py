@@ -12,7 +12,7 @@ from health_vintages import load_health_vintages
 from majority_trial import DonorBank, _write_csv
 from multi_spell import _blended_cut
 from one_donor import HELD as OLD_HELD, NARROW, WEIGHT, _single_cut
-from path_simulation import _prepare
+from path_simulation import UNIT, _prepare
 from percentile_health import _health_evidence
 from permit_taper_trial import permit_history
 from risk_ramp import _episode_leads, _monthly_csv_rows, _ramp
@@ -61,6 +61,7 @@ class SupportedSchedule:
     previous: Schedule
     supported: np.ndarray
     small_cut: float
+    raw_ceiling: float | None = None
 
     @property
     def dynamic(self):
@@ -68,7 +69,15 @@ class SupportedSchedule:
 
     def price(self, raw, paths):
         prior = self.previous.price(raw, paths)
-        return np.where(self.supported[paths], _supported_price(raw, prior, self.small_cut), prior)
+        eligible = self.supported[paths]
+        if self.raw_ceiling is not None:
+            eligible = eligible & _below_ceiling(raw, self.raw_ceiling)
+        return np.where(eligible, _supported_price(raw, prior, self.small_cut), prior)
+
+
+def _below_ceiling(raw, ceiling):
+    """Use the same rounded probability units as the original level warning."""
+    return np.rint(raw * UNIT) < round(ceiling * UNIT)
 
 
 def _books(policy, index, locks):
