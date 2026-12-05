@@ -315,7 +315,7 @@ test('leading-indicator refresh preserves both the current comparisons and their
       for (const k of ['candidateLevelAlert','candidatePointAlert','candidateSupportYes','lag1Probability','lag3Probability','change1m','change3m']) current[k] = null;
       current.subthresholdApplied = false;
     }
-    for (const trial of [unavailable.multiDonorHealthTrial, unavailable.proxyHealthTrial]) {
+    for (const trial of [unavailable.multiDonorHealthTrial, unavailable.proxyHealthTrial, unavailable.oneSideHealthTrial]) {
       if (!trial) continue;
       const current = trial.latest;
       for (const key of ['rawProbability','hardProbability','probability','priorProbability','alert','priorAlert','levelAlert',
@@ -323,7 +323,8 @@ test('leading-indicator refresh preserves both the current comparisons and their
         'priorLevelAlert','priorPointAlert','priorSupportYes','priorLag1Probability','priorLag3Probability','priorChange1m','priorChange3m',
         'fullRelativeCut','priorFullRelativeCut']) current[key] = null;
       current.singleDonorApplied = current.multiDonorApplied = false;
-      if (trial === unavailable.proxyHealthTrial) current.proxyDiscountApplied = false;
+      if (trial === unavailable.proxyHealthTrial || trial === unavailable.oneSideHealthTrial) current.proxyDiscountApplied = false;
+      if (trial === unavailable.oneSideHealthTrial) current.oneSideApplied = false;
     }
     assert.doesNotThrow(() => validateResearchSnapshot(unavailable, snapshot, now));
   }
@@ -516,6 +517,28 @@ test('yield path simulation checks chronology, proper scores, Monte Carlo counts
     const invalid = structuredClone(snapshot);
     change(invalid);
     assert.throws(() => validateResearchSnapshot(invalid,snapshot,now), /yield path simulation/i);
+  }
+});
+
+test('one-sided discounts preserve the dated other-side trend, cohort outcomes and paired scores', async () => {
+  const {validateOneSideHealth} = await import('../lib/one-side-health-validation.ts');
+  const trial = snapshot.oneSideHealthTrial;
+  assert.doesNotThrow(() => validateOneSideHealth(trial, snapshot));
+  for (const mutate of [
+    t => { t.spec.oneSideWeight=.75; },
+    t => { t.spec.heldOutStarts.pop(); },
+    t => { t.diagnosis.groups.creditOnly.positiveN++; },
+    t => { const r=t.months.find(r=>r.otherDirectionSource); r.otherDirectionVintage=r.date; },
+    t => { const r=t.months.find(r=>r.otherNonWorsening===true); r.otherDirection=1; },
+    t => { const r=t.months.find(r=>r.oneSideEligible); r.oneSideRelativeCut+=.005; },
+    t => { t.months[0].priorProbability+=.001; },
+    t => { t.observed.rolling120.probabilityBrier+=.001; },
+    t => { t.episodes[1].lead++; },
+    t => { t.primary.pairedVsPrior.gained++; },
+  ]) {
+    const copy=structuredClone(trial);
+    mutate(copy);
+    assert.throws(() => validateOneSideHealth(copy,snapshot), /one-side health/i);
   }
 });
 

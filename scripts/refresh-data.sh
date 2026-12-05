@@ -63,6 +63,8 @@ python3 research/test_multi_donor_health.py
 python3 research/test_h15_credit_archive.py
 python3 research/test_proxy_vintages.py
 python3 research/test_proxy_health.py
+python3 research/test_one_side_direction.py
+python3 research/test_one_side_health.py
 python3 research/test_health_vintages.py
 python3 research/test_curve_stability_receipts.py
 node --test scripts/*.test.mjs

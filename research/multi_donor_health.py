@@ -216,14 +216,17 @@ def _diagnosis(kept):
 
 
 def _health_evaluator(cfg, subjects, calendar, calibration, bank, rows, spells, plans, index,
-                      *, candidate_policy, prior_policy, prior_multi):
+                      *, candidate_policy, prior_policy, prior_multi, candidate_extension=None):
     """Fit the same dated permit ballots on each path, then replay two health/discount policies."""
-    def hooks(policy, use_multiple):
+    def hooks(policy, use_multiple, extend=None):
         def blend(row):
             return _single_cut if policy[row["date"]]["jointlyHealthy"] else _blended_cut
 
         def build(fitted, shocks):
             book = _books(policy, index, fitted)[1] if use_multiple else _schedules(policy, index, fitted)
+
+            if extend is not None:
+                book = extend(book, policy, index, fitted)
 
             def replay(issue, raw, initial_price, original):
                 return _replay(
@@ -233,7 +236,7 @@ def _health_evaluator(cfg, subjects, calendar, calibration, bank, rows, spells, 
             return replay
         return blend, build
 
-    candidate_blend, candidate_replay = hooks(candidate_policy, True)
+    candidate_blend, candidate_replay = hooks(candidate_policy, True, candidate_extension)
     prior_blend, prior_replay = hooks(prior_policy, prior_multi)
     return _path_evaluator(
         cfg["n"], cfg["seed"], subjects, calendar, calibration, bank, rows, spells, plans, index,

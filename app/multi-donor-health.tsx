@@ -128,9 +128,10 @@ export function ObservedResults({trial, priorLabel='Previous rule, refitted', ca
   </section>;
 }
 
-export function YieldPaths({trial, download='multidonorhealthdraws'}:{
+export function YieldPaths({trial, download='multidonorhealthdraws', finding}:{
   trial:Pick<MultiDonorHealthTrial,'spec'|'primary'|'replication'>;
   download?:string;
+  finding?:string;
 }) {
   const none=batches.every(([id])=>trial[id].gates.fullBetter.passed===0 && trial[id].gates.recentBetter.passed===0);
   return <section className="li-section" aria-labelledby="mdh-sims">
@@ -141,7 +142,7 @@ export function YieldPaths({trial, download='multidonorhealthdraws'}:{
       return <div className="ms-rate" key={id}><div>{label}<small>{count(g.passed)} / {count(trial[id].n)} pass</small></div>
         <strong>{pct(g.rate)}</strong><div className="ms-meter" aria-hidden="true"><span style={{width:pct(g.rate)}}/><i style={{left:pct(trial.spec.targetPassRate)}}/></div></div>;
     })}<figcaption><i/> Joint-pass target. Both batches use the same historical economic episodes.</figcaption></figure>
-    {none && <p>Across both batches, zero paths produce a strict full-sample or recent-decade Brier win. A joint pass requires improvement in both windows.</p>}
+    {finding ? <p>{finding}</p> : none && <p>Across both batches, zero paths produce a strict full-sample or recent-decade Brier win. A joint pass requires improvement in both windows.</p>}
     <details><summary>Pass rate for each condition</summary>
       <div className="li-scroll" role="region" aria-label="Joint simulation gates" tabIndex={0}><table><thead><tr><th scope="col">Condition</th>{batches.map(([k,l])=><th scope="col" key={k}>{l}</th>)}</tr></thead><tbody>
         {gates.map(([g,label])=><tr key={g}><th scope="row">{label}</th>{batches.map(([k])=><td key={k}>{pct(trial[k].gates[g].rate)}</td>)}</tr>)}</tbody></table></div>
