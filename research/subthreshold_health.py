@@ -50,6 +50,10 @@ class Schedule:
     single: np.ndarray
     constant: bool
 
+    @property
+    def dynamic(self):
+        return self.single
+
     def price(self, raw, paths):
         cut = self.cut[paths]
         if self.constant:
@@ -101,18 +105,18 @@ def _support(local, readings, donors, schedules, indices):
 def _replay(issue, shocks, donors, schedules, raw, prior, original):
     current = schedules[3]
     # Parent schedules cannot cross 30% and leave everything below it intact. Thus only
-    # a new single-donor schedule at t, t-1 or t-3 can alter the level or pace/leg vote.
+    # a continuous schedule at t, t-1 or t-3 can alter the level or pace/leg vote.
     affected = np.zeros(len(raw), bool)
     for i in (0, 2, 3):
         if schedules[i] is not None:
-            affected |= schedules[i].single
+            affected |= schedules[i].dynamic
     paths = np.flatnonzero(affected)
     if not len(paths):
         return prior, original
     p = prior.copy()
     if current is not None:
-        chosen = current.single
-        p[chosen] = _continuous(raw[chosen], current.cut[chosen])
+        chosen = np.flatnonzero(current.dynamic)
+        p[chosen] = current.price(raw[chosen], chosen)
     base = original.copy()
     base[paths] = False
     local = replace(issue, positions=np.arange(4))
@@ -138,10 +142,9 @@ def _replay(issue, shocks, donors, schedules, raw, prior, original):
     return p, base
 
 
-def _observed_reading(issue, archive, schedules, donors):
-    r = dict(archive)
-    raw, prior, y = r["rawProbability"], r["probability"], r.get("target")
-    if raw is None:
+def _point_reading(issue, r, schedules, donors, price):
+    """Reconstruct the observed alert with the issue fold, dated prices and full inner donor bank."""
+    if price is None:
         fields = (
             "probability",
             "alert",
@@ -158,7 +161,7 @@ def _observed_reading(issue, archive, schedules, donors):
         local = replace(issue, positions=np.arange(4))
         zero = np.zeros((4, 1, 2))
         idx = np.array([0])
-        p, level, point, _ = _full_rule(local, zero, schedules, idx)
+        _, level, point, _ = _full_rule(local, zero, schedules, idx)
         support = int(_support(local, zero, donors, schedules, idx)[0])
         flag = bool(point[0] and 2 * support > len(donors))
         lagged = [
@@ -169,9 +172,6 @@ def _observed_reading(issue, archive, schedules, donors):
             )
             for i in (2, 0)
         ]
-        # Keep unchanged control prices bit-identical to their published observation.
-        active = schedules[3] is not None and schedules[3].single[0]
-        price = float(p[0]) if active else prior
         alert = bool(_warning(flag, price, "primary", _macro_support(r)))
         values = dict(
             probability=price,
@@ -184,8 +184,19 @@ def _observed_reading(issue, archive, schedules, donors):
             change1m=None if lagged[0] is None else price - lagged[0],
             change3m=None if lagged[1] is None else price - lagged[1],
         )
+    return values
+
+
+def _observed_reading(issue, archive, schedules, donors):
+    r = dict(archive)
+    raw, prior, y = r["rawProbability"], r["probability"], r.get("target")
+    state = schedules[3]
+    active = state is not None and state.single[0]
+    price = prior
+    if active and raw is not None:
+        price = float(state.price(np.array([issue.model.base[3]]), np.array([0]))[0])
+    values = _point_reading(issue, r, schedules, donors, price)
     new = values["probability"]
-    active = bool(schedules[3] and schedules[3].single[0])
     applied = new is not None and active and r["fullRelativeCut"] > 0 and raw > 0
     date = issue.date
     return dict(
@@ -248,6 +259,46 @@ def _policy_rows(expansion, parent, issues, spells, history, excluded, refresh=F
         for row in extra:
             row["jointlyHealthy"] = ranks[row["date"]]["jointlyHealthy"]
     return rows
+
+
+def _paired_bank(parent, batch, latest, kept, dated, excluded, evaluate):
+    """Score both plans on identical paths and retain pointwise and per-draw differences."""
+    n = parent[batch]["n"]
+    diffs = {k: np.zeros(n) for k in _samples(kept)}
+
+    def attribute(r, raw, hard, prob, prior):
+        record = dated[r["date"]]
+        y = r["target"]
+        change = (prob - y) ** 2 - (prior - y) ** 2
+        record[batch + "Paths"] = dict(
+            changedVsHard=int(np.count_nonzero(np.abs(prob - hard) > 1e-12)),
+            changedVsPrior=int(np.count_nonzero(np.abs(prob - prior) > 1e-12)),
+            meanLossChangeVsPrior=float(change.mean()),
+            meanLossChangeVsHard=float(np.mean((prob - y) ** 2 - (hard - y) ** 2)),
+        )
+        if not record["excluded"]:
+            diffs["all"] += change
+            diffs["rolling120" if r["recent"] else "earlier"] += change
+            if not r["recent"] and r["date"] != OMIT:
+                diffs["earlierWithoutMay2006"] += change
+
+    def alerts(r, alarm, prior_alarm):
+        dated[r["date"]][batch + "Paths"]["alertChangedVsPrior"] = int(
+            np.count_nonzero(alarm != prior_alarm)
+        )
+
+    gates, cols, loss = evaluate(
+        excluded, "candidate", True, compare="prior", observe=attribute, observe_alerts=alerts
+    )
+    gates["priorJoint"] = evaluate(excluded, "prior")
+    summary, records = _batch_summary(parent, batch, latest, gates, cols, loss, kept)
+    sizes = {k: len(v) for k, v in _samples(kept).items()}
+
+    def draws():
+        for i, row in enumerate(records):
+            yield dict(row, **{k + "VsPrior": format(v[i] / sizes[k], ".15g") for k, v in diffs.items()})
+
+    return summary, draws()
 
 
 def build_subthreshold_health(
@@ -327,41 +378,7 @@ def build_subthreshold_health(
             cut_blends={"candidate": choose, "prior": choose},
             policy_replays={"candidate": factory},
         )
-        diffs = {k: np.zeros(n) for k in _samples(kept)}
-
-        def attribute(r, raw, hard, prob, prior):
-            record = dated[r["date"]]
-            y = r["target"]
-            change = (prob - y) ** 2 - (prior - y) ** 2
-            record[batch + "Paths"] = dict(
-                changedVsHard=int(np.count_nonzero(np.abs(prob - hard) > 1e-12)),
-                changedVsPrior=int(np.count_nonzero(np.abs(prob - prior) > 1e-12)),
-                meanLossChangeVsPrior=float(change.mean()),
-                meanLossChangeVsHard=float(np.mean((prob - y) ** 2 - (hard - y) ** 2)),
-            )
-            if not record["excluded"]:
-                diffs["all"] += change
-                diffs["rolling120" if r["recent"] else "earlier"] += change
-                if not r["recent"] and r["date"] != OMIT:
-                    diffs["earlierWithoutMay2006"] += change
-
-        def alerts(r, alarm, prior_alarm):
-            dated[r["date"]][batch + "Paths"]["alertChangedVsPrior"] = int(
-                np.count_nonzero(alarm != prior_alarm)
-            )
-
-        gates, cols, loss = evaluate(
-            excluded, "candidate", True, compare="prior", observe=attribute, observe_alerts=alerts
-        )
-        gates["priorJoint"] = evaluate(excluded, "prior")
-        summary, records = _batch_summary(parent, batch, latest, gates, cols, loss, kept)
-        sizes = {k: len(v) for k, v in _samples(kept).items()}
-
-        def draws():
-            for i, row in enumerate(records):
-                yield dict(row, **{k + "VsPrior": format(v[i] / sizes[k], ".15g") for k, v in diffs.items()})
-
-        return summary, draws()
+        return _paired_bank(parent, batch, latest, kept, dated, excluded, evaluate)
 
     primary, first = run("primary")
     replication, second = run("replication")

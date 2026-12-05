@@ -315,6 +315,14 @@ test('leading-indicator refresh preserves both the current comparisons and their
       for (const k of ['candidateLevelAlert','candidatePointAlert','candidateSupportYes','lag1Probability','lag3Probability','change1m','change3m']) current[k] = null;
       current.subthresholdApplied = false;
     }
+    if (unavailable.multiDonorHealthTrial) {
+      const current = unavailable.multiDonorHealthTrial.latest;
+      for (const key of ['rawProbability','hardProbability','probability','priorProbability','alert','priorAlert','levelAlert',
+        'candidateLevelAlert','candidatePointAlert','candidateSupportYes','lag1Probability','lag3Probability','change1m','change3m',
+        'priorLevelAlert','priorPointAlert','priorSupportYes','priorLag1Probability','priorLag3Probability','priorChange1m','priorChange3m',
+        'fullRelativeCut','priorFullRelativeCut']) current[key] = null;
+      current.singleDonorApplied = current.multiDonorApplied = false;
+    }
     assert.doesNotThrow(() => validateResearchSnapshot(unavailable, snapshot, now));
   }
   if (snapshot.leadingTrial.prospective?.receiptCount) {
@@ -506,6 +514,27 @@ test('yield path simulation checks chronology, proper scores, Monte Carlo counts
     const invalid = structuredClone(snapshot);
     change(invalid);
     assert.throws(() => validateResearchSnapshot(invalid,snapshot,now), /yield path simulation/i);
+  }
+});
+
+test('multi-donor discounts require joint health, certified majority support and a four-spell matched control', async () => {
+  const {validateMultiDonorHealth} = await import('../lib/multi-donor-health-validation.ts');
+  const trial = snapshot.multiDonorHealthTrial;
+  assert.doesNotThrow(() => validateMultiDonorHealth(trial, snapshot));
+  for (const mutate of [
+    t => { t.spec.heldOutStarts.shift(); },
+    t => { t.spec.supportThreshold = .49; },
+    t => { t.months.find(r => r.date === '2018-12-01').excluded = false; },
+    t => { t.months.find(r => r.creditRank !== null).creditRank += .01; },
+    t => { const r=t.months.find(r => r.informativeSpells >= 2); r.multiSupported = !r.multiSupported; },
+    t => { t.months[0].priorProbability += .001; },
+    t => { t.diagnosis.blockedByCount++; },
+    t => { t.observed.rolling120.hardBrier += .001; },
+    t => { t.primary.pairedVsPrior.gained++; },
+  ]) {
+    const copy = structuredClone(trial);
+    mutate(copy);
+    assert.throws(() => validateMultiDonorHealth(copy, snapshot), /multi-donor health/i);
   }
 });
 

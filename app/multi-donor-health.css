@@ -1,0 +1,44 @@
+.li-research.mdh-study h1 {max-width:21ch;}
+.mdh-finding {
+  max-width:67rem;
+  border-block-start:1px solid #627653;
+  padding:1.2rem 0 1.4rem;
+  font-variant-numeric:tabular-nums;
+}
+.mdh-finding strong {color:var(--li-green);font:500 clamp(2.8rem,6vw,4.6rem)/1 var(--font-display);letter-spacing:-.07em;}
+.mdh-finding span {font:500 clamp(1.3rem,3.5vw,2.65rem)/1.2 var(--font-display);color:var(--li-ink);letter-spacing:-.04em;}
+.mdh-finding p {margin-top:.3rem;max-width:76ch;}
+.mdh-switch {border:0;padding:0;margin:1.3rem 0 0;display:flex;gap:.35rem;flex-wrap:wrap;}
+.mdh-switch legend {font-size:.87rem;margin-bottom:.5rem;color:var(--li-text);}
+.mdh-switch label {display:flex;position:relative;}
+.mdh-switch input {position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer;}
+.mdh-switch span {
+  display:flex;align-items:center;min-height:2.45rem;padding:.35rem .85rem;border:1px solid var(--li-line);
+  border-radius:.25rem;color:var(--li-text);font-size:.94rem;transition:color .12s,border-color .12s;
+}
+.mdh-switch input:checked+span {color:var(--li-green);border-color:#879e72;background:#20291e;}
+.mdh-switch input:focus-visible+span {outline:2px solid var(--li-green);outline-offset:3px;}
+.mdh-overlap {margin:1.02rem 0 1.25rem;max-width:40rem;}
+.mdh-overlap table {min-width:0;width:100%;table-layout:fixed;border-collapse:separate;border-spacing:2px;}
+.mdh-overlap caption {text-align:left;color:var(--li-text);font-size:.9rem;margin:.2rem 0 .6rem;}
+.mdh-overlap th {font-size:.96rem;font-weight:500;line-height:1.3;padding:.65rem .3rem;}
+.mdh-overlap th[scope="col"] {white-space:normal;text-align:center;vertical-align:bottom;}
+.mdh-overlap th[scope="row"] {text-align:left;}
+.mdh-overlap tbody td {background:#242b25;text-align:center;padding:.65rem .3rem;color:var(--li-ink);font:500 1.85rem/1.3 var(--font-display);font-variant-numeric:tabular-nums;}
+.mdh-overlap tbody .mdh-joint {background:#293523;color:var(--li-green);box-shadow:inset 0 0 0 1px #667b56;}
+.mdh-study .li-scroll table {max-width:65rem;}
+.mdh-study .li-scroll :is(td,th) {font-size:.95rem;}
+.mdh-study .li-scroll thead th {font-size:.88rem;}
+.mdh-study .li-scroll :is(th,td) small {line-height:1.35;}
+.mdh-study details p {max-width:82ch;}
+.mdh-study .mdh-vote-cases table {min-width:38rem;}
+@media(max-width:650px) {
+  .mdh-overlap th {font-size:.86rem;}
+  .mdh-overlap tbody td {font-size:1.5rem;}
+  .mdh-switch span {font-size:.85rem;padding:.35rem .52rem;}
+  .mdh-study .li-scroll table {min-width:0;}
+  .mdh-study .mdh-wide table {min-width:42rem;}
+  .mdh-study .mdh-vote-cases table {min-width:34rem;}
+  .mdh-study .li-scroll th {white-space:normal;line-height:1.35;}
+  .mdh-study .mdh-wide tr>:first-child {position:sticky;left:0;background:var(--bg,#121511);box-shadow:1px 0 var(--li-line);min-width:7rem;max-width:8.5rem;z-index:1;}
+}

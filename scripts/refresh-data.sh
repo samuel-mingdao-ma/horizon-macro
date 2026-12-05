@@ -59,6 +59,7 @@ python3 research/test_risk_ramp.py
 python3 research/test_one_donor.py
 python3 research/test_percentile_health.py
 python3 research/test_subthreshold_health.py
+python3 research/test_multi_donor_health.py
 python3 research/test_health_vintages.py
 python3 research/test_curve_stability_receipts.py
 node --test scripts/*.test.mjs

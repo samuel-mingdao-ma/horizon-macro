@@ -43,6 +43,7 @@ from risk_ramp import build_risk_ramp
 from one_donor import build_one_donor
 from percentile_health import build_percentile_health
 from subthreshold_health import build_subthreshold_health
+from multi_donor_health import build_multi_donor_health
 from health_vintages import load_health_vintages
 from segment_trial import build_segment_trial
 from turning_releases import load_releases
@@ -526,6 +527,10 @@ def main():
         expansion, momentum, legs, permits, snapshot['percentileHealthTrial'], daily_calibration,
         permit_source=source['PERMIT'], releases=releases, refresh=refresh,
         csv_path=ROOT / 'public/data/subthreshold-health.csv', draw_csv_path=ROOT / 'public/data/subthreshold-health-draws.csv')
+    snapshot['multiDonorHealthTrial'] = build_multi_donor_health(
+        expansion, momentum, legs, permits, snapshot['subthresholdHealthTrial'], daily_calibration,
+        permit_source=source['PERMIT'], releases=releases, refresh=refresh,
+        csv_path=ROOT / 'public/data/multi-donor-health.csv', draw_csv_path=ROOT / 'public/data/multi-donor-health-draws.csv')
     # A compact panel with observation-month sources and issue-month lagged inputs.
     download=panel.copy()
     download.index.name='issue_date'

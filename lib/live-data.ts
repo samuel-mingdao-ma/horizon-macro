@@ -4,6 +4,7 @@ import { validateRiskRamp } from './risk-ramp-validation.ts';
 import { validateOneDonor } from './one-donor-validation.ts';
 import { validatePercentileHealth } from './percentile-health-validation.ts';
 import { validateSubthresholdHealth } from './subthreshold-health-validation.ts';
+import { validateMultiDonorHealth } from './multi-donor-health-validation.ts';
 import { validateCycleHoldout } from './cycle-holdout-validation.ts';
 import { validateMultiSpell } from './multi-spell-validation.ts';
 import { validateBandConfirmation } from './band-confirmation-validation.ts';
@@ -786,6 +787,7 @@ export function validateResearchSnapshot(candidate: unknown, base: MacroSnapshot
   if (base.oneDonorTrial) validateOneDonor(value.oneDonorTrial,value);
   if (base.percentileHealthTrial) validatePercentileHealth(value.percentileHealthTrial,value);
   if (base.subthresholdHealthTrial) validateSubthresholdHealth(value.subthresholdHealthTrial,value);
+  if (base.multiDonorHealthTrial) validateMultiDonorHealth(value.multiDonorHealthTrial,value);
   if (base.prospective) {
     const archive=value.prospective;
     if (!archive || archive.protocolVersion!==base.prospective.protocolVersion || archive.chainValid!==true
