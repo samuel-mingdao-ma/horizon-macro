@@ -1,9 +1,16 @@
 import handler from "vinext/server/fetch-handler";
+import bundledSnapshot from "../data/snapshot.json";
 import { runWithConnectorBinding } from "../lib/connector-context";
 import type { ConnectorBinding } from "../lib/connector-contract.mjs";
 
 const worker = {
   fetch(request: Request, env: Cloudflare.Env, ctx: ExecutionContext<{ CONNECTORS?: ConnectorBinding }>) {
+    // The public research origin keeps a static copy. This deployment already
+    // bundles the same vintage in the worker, so serve that copy at its original URL.
+    if (new URL(request.url).pathname === "/data/snapshot.json" && ["GET", "HEAD"].includes(request.method)) {
+      const headers = { "Content-Type": "application/json", "Cache-Control": "public, max-age=3600" };
+      return request.method === "HEAD" ? new Response(null, {headers}) : Response.json(bundledSnapshot, {headers});
+    }
     let binding = ctx.props?.CONNECTORS;
     // Local preview emulates the same request-scoped capability. This branch and
     // the auxiliary service binding are absent from production builds.
