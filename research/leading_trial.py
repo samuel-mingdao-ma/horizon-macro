@@ -42,15 +42,32 @@ def month_frame(frame, name):
     return result
 
 
+def complete_monthly_claims(values, asof_month):
+    """Seasonally adjusted weekly level, averaged only across a complete set of Saturdays."""
+    values = values.loc[values.index < asof_month].sort_index()
+    if values.empty:
+        return pd.Series(dtype=float, index=pd.DatetimeIndex([]), name='ICSA')
+    dates = pd.date_range(values.index.min().to_period('M').start_time, asof_month - pd.Timedelta(days=1),
+                          freq='W-SAT')
+    by_month = values.reindex(dates).groupby(dates.to_period('M'))
+    mean = by_month.mean().where(by_month.count() == by_month.size())
+    mean.index = mean.index.to_timestamp()
+    return mean
+
+
+def trailing_mean_growth(level, lag):
+    level = pd.to_numeric(level, errors='coerce')
+    level = level.where(np.isfinite(level) & (level > 0))
+    average = level.rolling(3, min_periods=3).mean()
+    return 100 * (average / average.shift(lag) - 1)
+
+
 def add_leading_features(panel, source):
     """Source contains levels by observation month. Shift the dates, never the retained rows."""
     panel = month_frame(panel, 'Issue panel')
     source = month_frame(source, 'Monthly observations').asfreq('MS')
     for series, key, lag in [('PERMIT', 'permitGrowth6', 6), ('ICSA', 'claimsGrowth12', 12)]:
-        level = pd.to_numeric(source.reindex(columns=[series])[series], errors='coerce')
-        level = level.where(np.isfinite(level) & (level > 0))
-        average = level.rolling(3, min_periods=3).mean()
-        change = 100 * (average / average.shift(lag) - 1)
+        change = trailing_mean_growth(source.reindex(columns=[series])[series], lag)
         change.index = change.index + pd.DateOffset(months=2)
         panel[key] = change.reindex(panel.index)
     panel[FEATURES] = panel[FEATURES].replace([np.inf, -np.inf], np.nan)

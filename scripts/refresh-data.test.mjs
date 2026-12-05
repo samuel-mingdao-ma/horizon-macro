@@ -298,12 +298,16 @@ test('leading-indicator refresh preserves both the current comparisons and their
       const current=unavailable.cycleHoldoutTrial.latest;
       for(const k of ['probability','rawProbability','hardProbability','priorProbability','alert','priorAlert','levelAlert']) current[k]=null;
     }
-    for (const study of [unavailable.riskRampTrial, unavailable.oneDonorTrial]) {
+    for (const study of [unavailable.riskRampTrial, unavailable.oneDonorTrial, unavailable.percentileHealthTrial]) {
       if (!study) continue;
       const current=study.latest;
       for (const k of ['probability','rawProbability','hardProbability','priorProbability','alert','priorAlert','levelAlert','activation','inRamp','fullRelativeCut']) current[k]=null;
     }
     if (unavailable.oneDonorTrial) unavailable.oneDonorTrial.latest.singleDonorApplied=false;
+    if (unavailable.percentileHealthTrial) {
+      unavailable.percentileHealthTrial.latest.singleDonorApplied=false;
+      unavailable.percentileHealthTrial.latest.priorSingleDonorApplied=false;
+    }
     assert.doesNotThrow(() => validateResearchSnapshot(unavailable, snapshot, now));
   }
   if (snapshot.leadingTrial.prospective?.receiptCount) {
@@ -495,6 +499,25 @@ test('yield path simulation checks chronology, proper scores, Monte Carlo counts
     const invalid = structuredClone(snapshot);
     change(invalid);
     assert.throws(() => validateResearchSnapshot(invalid,snapshot,now), /yield path simulation/i);
+  }
+});
+
+test('percentile rule enforces vintage dates, reference counts, joint gate and common-path scores', async () => {
+  const {validatePercentileHealth}=await import('../lib/percentile-health-validation.ts');
+  const trial=snapshot.percentileHealthTrial;
+  assert.doesNotThrow(()=>validatePercentileHealth(trial,snapshot));
+  for(const mutate of [
+    t=>{t.spec.heldOutStarts.pop();},
+    t=>{t.months[0].vintageAsOf=t.months[0].date;},
+    t=>{t.months[0].creditReferenceN=60;},
+    t=>{t.months.find(r=>r.claimsRank!==null).claimsRank+=.01;},
+    t=>{const r=t.months.find(r=>r.priorSingleDonorApplied);r.singleDonorApplied=!r.singleDonorApplied;},
+    t=>{t.observed.earlierWithoutMay2006.probabilityBrier+=.0001;},
+    t=>{t.replication.pairedVsPrior.gained++;},
+  ]) {
+    const copy=structuredClone(trial);
+    mutate(copy);
+    assert.throws(()=>validatePercentileHealth(copy,snapshot),/percentile health/i);
   }
 });
 

@@ -276,11 +276,11 @@ def _path_evaluator(
     def evaluate(excluded, policy, details=False, compare=None, observe=None):
         smooth, activation = policies[policy]
         locks = _locks(plans, votes[policies[policy]], excluded)
-        blend = blends.get(policy, _blended_cut)
+        choose_blend = blends.get(policy)
         if observe is not None:
             other_smooth, other_activation = policies[compare]
             other_locks = _locks(plans, votes[policies[compare]], excluded)
-            other_blend = blends.get(compare, _blended_cut)
+            choose_other_blend = blends.get(compare)
         reduced = {k: np.zeros((3, n)) for k in WINDOWS}
         removed = {k: np.zeros((3, n)) for k in WINDOWS} if details else None
         quiet_counts = np.zeros((2, 2, n), int)
@@ -291,8 +291,10 @@ def _path_evaluator(
             y = r["target"]
             raw = prices[date]
             hard = _prob(raw, _rates(r)[0][0])
+            blend = choose_blend(r) if choose_blend else _blended_cut
             p = _forecast(raw, r, i, locks, smooth, activation, blend)
             if observe is not None:
+                other_blend = choose_other_blend(r) if choose_other_blend else _blended_cut
                 alt = _forecast(raw, r, i, other_locks, other_smooth, other_activation, other_blend)
                 observe(r, raw, hard, p, alt)
             alarm = _warning(flags[date], p, "primary", _macro_support(r))

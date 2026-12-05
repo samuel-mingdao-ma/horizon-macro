@@ -114,7 +114,7 @@ def _historical(taper, spells, plans, index, excluded):
     return trial, dict(issueDate=live["issueDate"], lossChangeVsHard=None, **reading(live, live["issueDate"]))
 
 
-def build_one_donor(
+def _build_donor_study(
     expansion,
     momentum,
     legs,
@@ -122,6 +122,10 @@ def build_one_donor(
     parent,
     calibration,
     *,
+    spec,
+    historical,
+    blend_for,
+    prior_blend,
     permit_source=None,
     releases=None,
     csv_path=None,
@@ -137,7 +141,7 @@ def build_one_donor(
     excluded = {by_start[s] for s in HELD}
     plans = _eligible_indices(spells)
     index = _date_index(spells, [*rows, taper["latest"]])
-    trial, latest = _historical(taper, spells, plans, index, excluded)
+    trial, latest = historical(taper, spells, plans, index, excluded)
     kept = [r for r in trial if not r["excluded"]]
     dated = {r["date"]: r for r in trial}
     bank = DonorBank.from_calibration(calibration)
@@ -146,7 +150,8 @@ def build_one_donor(
         n, seed = parent[batch]["n"], parent[batch]["seed"]
         evaluate = _path_evaluator(
             n, seed, subjects, calendar, calibration, bank, rows, spells, plans, index,
-            {"pilot": (True, _ramp), "prior": (True, _ramp)}, cut_blends={"pilot": _single_cut},
+            {"pilot": (True, _ramp), "prior": (True, _ramp)},
+            cut_blends={"pilot": lambda row: blend_for(dated[row["date"]]), "prior": lambda row: prior_blend},
         )
 
         def attribute(row, raw, hard, prob, prior):
@@ -166,7 +171,7 @@ def build_one_donor(
     _write_csv(csv_path, _monthly_csv_rows(trial))
     _write_csv(draw_csv_path, chain(first, second))
     return dict(
-        spec=SPEC,
+        spec=spec,
         months=trial,
         latest=latest,
         observed=_windows(kept),
@@ -174,4 +179,15 @@ def build_one_donor(
         episodes=_episode_leads(parent, rows, trial),
         primary=primary,
         replication=replication,
+    )
+
+
+def build_one_donor(
+    expansion, momentum, legs, taper, parent, calibration, *,
+    permit_source=None, releases=None, csv_path=None, draw_csv_path=None,
+):
+    return _build_donor_study(
+        expansion, momentum, legs, taper, parent, calibration,
+        spec=SPEC, historical=_historical, blend_for=lambda row: _single_cut, prior_blend=_blended_cut,
+        permit_source=permit_source, releases=releases, csv_path=csv_path, draw_csv_path=draw_csv_path,
     )

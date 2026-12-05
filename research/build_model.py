@@ -20,7 +20,7 @@ from provider_fallback import parse_fred_csv, fallback_dataset, previous_provena
 from innovation import build_innovation
 from rate_path import build_rate_path
 from regime_prior import build_regime_prior
-from leading_trial import add_leading_features, build_leading_trial
+from leading_trial import add_leading_features, build_leading_trial, complete_monthly_claims
 from onset_diagnostics import build_onset_diagnostics
 from weight_trial import build_weight_trial
 from weight_warning import build_weight_warnings
@@ -41,6 +41,8 @@ from multi_spell import build_multi_spell
 from cycle_holdout import build_cycle_holdout
 from risk_ramp import build_risk_ramp
 from one_donor import build_one_donor
+from percentile_health import build_percentile_health
+from health_vintages import load_health_vintages
 from segment_trial import build_segment_trial
 from turning_releases import load_releases
 from average_trial import build_average_trial
@@ -184,19 +186,6 @@ def load_dataset(refresh):
     cache_dir.mkdir(parents=True, exist_ok=True)
     (cache_dir / 'provenance.json').write_text(json.dumps(metadata, indent=2))
     return raw, metadata
-
-
-def complete_monthly_claims(values, asof_month):
-    """Seasonally adjusted weekly level, averaged only across a complete set of Saturdays."""
-    values = values.loc[values.index < asof_month].sort_index()
-    if values.empty:
-        return pd.Series(dtype=float, index=pd.DatetimeIndex([]), name='ICSA')
-    dates = pd.date_range(values.index.min().to_period('M').start_time, asof_month - pd.Timedelta(days=1),
-                          freq='W-SAT')
-    by_month = values.reindex(dates).groupby(dates.to_period('M'))
-    mean = by_month.mean().where(by_month.count() == by_month.size())
-    mean.index = mean.index.to_timestamp()
-    return mean
 
 
 def sigmoid(x):
@@ -526,6 +515,12 @@ def main():
         expansion, momentum, legs, snapshot['permitTaperTrial'], snapshot['riskRampTrial'], daily_calibration,
         permit_source=source['PERMIT'], releases=releases, csv_path=ROOT / 'public/data/one-donor.csv',
         draw_csv_path=ROOT / 'public/data/one-donor-draws.csv')
+    permits = snapshot['permitTaperTrial']
+    issues = [row['date'] for row in permits['months']] + [permits['latest']['issueDate']]
+    snapshot['percentileHealthTrial'] = build_percentile_health(
+        expansion, momentum, legs, permits, snapshot['oneDonorTrial'], daily_calibration,
+        permit_source=source['PERMIT'], releases=releases, signal_history=load_health_vintages(issues, refresh=refresh),
+        csv_path=ROOT / 'public/data/percentile-health.csv', draw_csv_path=ROOT / 'public/data/percentile-health-draws.csv')
     # A compact panel with observation-month sources and issue-month lagged inputs.
     download=panel.copy()
     download.index.name='issue_date'
