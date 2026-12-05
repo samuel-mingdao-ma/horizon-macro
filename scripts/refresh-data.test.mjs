@@ -298,15 +298,22 @@ test('leading-indicator refresh preserves both the current comparisons and their
       const current=unavailable.cycleHoldoutTrial.latest;
       for(const k of ['probability','rawProbability','hardProbability','priorProbability','alert','priorAlert','levelAlert']) current[k]=null;
     }
-    for (const study of [unavailable.riskRampTrial, unavailable.oneDonorTrial, unavailable.percentileHealthTrial]) {
+    for (const study of [unavailable.riskRampTrial, unavailable.oneDonorTrial, unavailable.percentileHealthTrial, unavailable.subthresholdHealthTrial]) {
       if (!study) continue;
       const current=study.latest;
       for (const k of ['probability','rawProbability','hardProbability','priorProbability','alert','priorAlert','levelAlert','activation','inRamp','fullRelativeCut']) current[k]=null;
     }
     if (unavailable.oneDonorTrial) unavailable.oneDonorTrial.latest.singleDonorApplied=false;
-    if (unavailable.percentileHealthTrial) {
-      unavailable.percentileHealthTrial.latest.singleDonorApplied=false;
-      unavailable.percentileHealthTrial.latest.priorSingleDonorApplied=false;
+    for (const study of [unavailable.percentileHealthTrial, unavailable.subthresholdHealthTrial]) {
+      if (study) {
+        study.latest.singleDonorApplied=false;
+        study.latest.priorSingleDonorApplied=false;
+      }
+    }
+    if (unavailable.subthresholdHealthTrial) {
+      const current = unavailable.subthresholdHealthTrial.latest;
+      for (const k of ['candidateLevelAlert','candidatePointAlert','candidateSupportYes','lag1Probability','lag3Probability','change1m','change3m']) current[k] = null;
+      current.subthresholdApplied = false;
     }
     assert.doesNotThrow(() => validateResearchSnapshot(unavailable, snapshot, now));
   }
@@ -499,6 +506,25 @@ test('yield path simulation checks chronology, proper scores, Monte Carlo counts
     const invalid = structuredClone(snapshot);
     change(invalid);
     assert.throws(() => validateResearchSnapshot(invalid,snapshot,now), /yield path simulation/i);
+  }
+});
+
+test('subthreshold discounts preserve dated evidence, the 12-month target and the joint warning audit', async () => {
+  const {validateSubthresholdHealth} = await import('../lib/subthreshold-health-validation.ts');
+  const trial = snapshot.subthresholdHealthTrial;
+  assert.doesNotThrow(() => validateSubthresholdHealth(trial, snapshot));
+  for (const mutate of [
+    t => { t.spec.heldOutStarts.pop(); },
+    t => { t.months[0].windowEnd = t.months[0].date; },
+    t => { t.months.find(r => r.date === '2018-11-01').probability += .0001; },
+    t => { t.months[0].candidatePointAlert = !t.months[0].candidatePointAlert; t.months[0].candidateDonors = 0; },
+    t => { t.observed.earlierWithoutMay2006.probabilityBrier += .00001; },
+    t => { t.concentration.withoutSpell.all.probabilityBrier += .00001; },
+    t => { t.replication.pairedVsPrior.gained++; },
+  ]) {
+    const copy = structuredClone(trial);
+    mutate(copy);
+    assert.throws(() => validateSubthresholdHealth(copy, snapshot), /subthreshold health/i);
   }
 });
 

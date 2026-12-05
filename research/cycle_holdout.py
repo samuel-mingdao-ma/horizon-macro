@@ -235,7 +235,8 @@ def _score(losses):
 
 
 def _path_evaluator(
-    n, seed, subjects, calendar, calibration, bank, rows, spells, plans, index, policies, *, cut_blends=None
+    n, seed, subjects, calendar, calibration, bank, rows, spells, plans, index, policies, *,
+    cut_blends=None, policy_replays=None,
 ):
     """Price one common yield bank, then replay each requested policy under its excluded donors."""
     shocks = draw_shocks(calibration, calendar, n, seed, BLOCK)
@@ -247,7 +248,8 @@ def _path_evaluator(
         prices[issue.date] = raw
         levels[issue.date] = level
         flags[issue.date] = _confirmed(issue, shocks, point, bank.before(calendar[issue.positions[0]]))
-    del shocks
+    if not policy_replays:
+        del shocks
     votes = {
         (smooth, activation): _votes(spells, prices, smooth, n, activation)
         for smooth, activation in set(policies.values())
@@ -273,10 +275,14 @@ def _path_evaluator(
         if r["onsetDate"] == ONSET and r["target"]:
             np.maximum(level_lead, level * int(r["monthsToOnset"]), out=level_lead)
 
-    def evaluate(excluded, policy, details=False, compare=None, observe=None):
+    def evaluate(excluded, policy, details=False, compare=None, observe=None, observe_alerts=None):
         smooth, activation = policies[policy]
         locks = _locks(plans, votes[policies[policy]], excluded)
         choose_blend = blends.get(policy)
+        factory = (policy_replays or {}).get(policy)
+        replay = factory(locks, shocks) if factory else None
+        if compare in (policy_replays or {}):
+            raise ValueError("A repriced warning comparator requires its own replay")
         if observe is not None:
             other_smooth, other_activation = policies[compare]
             other_locks = _locks(plans, votes[policies[compare]], excluded)
@@ -285,7 +291,7 @@ def _path_evaluator(
         removed = {k: np.zeros((3, n)) for k in WINDOWS} if details else None
         quiet_counts = np.zeros((2, 2, n), int)
         lead = zero.copy()
-        for r in rows:
+        for issue, r in zip(subjects, rows, strict=True):
             date = r["date"]
             i = index[date]
             y = r["target"]
@@ -293,11 +299,17 @@ def _path_evaluator(
             hard = _prob(raw, _rates(r)[0][0])
             blend = choose_blend(r) if choose_blend else _blended_cut
             p = _forecast(raw, r, i, locks, smooth, activation, blend)
+            base = flags[date]
+            if replay:
+                p, base = replay(issue, raw, p, base)
             if observe is not None:
                 other_blend = choose_other_blend(r) if choose_other_blend else _blended_cut
                 alt = _forecast(raw, r, i, other_locks, other_smooth, other_activation, other_blend)
                 observe(r, raw, hard, p, alt)
-            alarm = _warning(flags[date], p, "primary", _macro_support(r))
+            alarm = _warning(base, p, "primary", _macro_support(r))
+            if observe_alerts is not None:
+                prior_alarm = _warning(flags[date], alt, "primary", _macro_support(r))
+                observe_alerts(r, alarm, prior_alarm)
             if date == MAY:
                 may = alarm
             if y and r["onsetDate"] == ONSET:
