@@ -1,5 +1,5 @@
 import type {MacroSnapshot as Row} from './live-data';
-import {names, same, verifyWindows} from './permit-replay-validation.ts';
+import {names, same, verifyWindows, type Price} from './permit-replay-validation.ts';
 import {evidenceFields} from './risk-ramp-validation.ts';
 import {tally, validatePaired} from './majority-validation.ts';
 
@@ -66,6 +66,10 @@ export function verifyHealthReplay(t:Row,parent:Row,input:Row,changedField:strin
     }
     return {row:{source:ref,start:r.spellStart,candidate:[],previous:[]},p,prior,alert:r.alert,priorAlert:r.priorAlert};
   }).filter(r=>r!==null);
+  return verifyHealthResults(t,parent,scored,changedField,check, true);
+}
+
+export function verifyHealthResults(t:Row,parent:Row,scored:Price[],changedField:string,check:Check, sameTraining:boolean) {
   const retained=scored.filter((_,i)=>!t.months[i].excluded);
   verifyWindows(t.observed,retained,check);
   verifyWindows(t.inclusive,scored,check);
@@ -89,14 +93,15 @@ export function verifyHealthReplay(t:Row,parent:Row,input:Row,changedField:strin
   check(t.episodes?.length===parent.episodes.length,'lost a recession onset');
   for(const [i,e] of t.episodes.entries()){
     const old=parent.episodes[i], lead=scored.filter(r=>r.alert && r.row.source.target && r.row.source.onsetDate===old.onsetDate).map(r=>r.row.source.monthsToOnset);
-    check(e.onsetDate===old.onsetDate && e.priorLead===old.lead && e.levelLead===old.levelLead && e.lead===(lead.length?Math.max(...lead):null),'changed a warning lead');
+    const prior=scored.filter(r=>r.priorAlert && r.row.source.target && r.row.source.onsetDate===old.onsetDate).map(r=>r.row.source.monthsToOnset);
+    check(e.onsetDate===old.onsetDate && e.priorLead===(prior.length?Math.max(...prior):null) && (!sameTraining || e.priorLead===old.lead) && e.levelLead===old.levelLead && e.lead===(lead.length?Math.max(...lead):null),'changed a warning lead');
   }
   for(const b of banks){
     const bank=t[b], old=parent[b];
     check(bank && bank.n===old.n && bank.seed===old.seed && bank.requiredPasses===old.requiredPasses,'changed the simulated paths');
     const g=bank.gates;
     for(const key of Object.keys(old.gates)) tally(g?.[key],bank.n,check);
-    check(g.priorJoint.passed===old.gates.joint.passed && g.joint.passed<=Math.min(g.scores.passed,g.quiet.passed,g.lead.passed) &&
+    check((!sameTraining || g.priorJoint.passed===old.gates.joint.passed) && g.joint.passed<=Math.min(g.scores.passed,g.quiet.passed,g.lead.passed) &&
       g.scores.passed<=Math.min(g.fullBetter.passed,g.recentBetter.passed,g.earlyNoWorse.passed),'changed a joint gate');
     validatePaired(bank.pairedVsPrior,g.priorJoint,g.joint,bank.n,check);
   }

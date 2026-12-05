@@ -315,7 +315,7 @@ test('leading-indicator refresh preserves both the current comparisons and their
       for (const k of ['candidateLevelAlert','candidatePointAlert','candidateSupportYes','lag1Probability','lag3Probability','change1m','change3m']) current[k] = null;
       current.subthresholdApplied = false;
     }
-    for (const trial of [unavailable.multiDonorHealthTrial, unavailable.proxyHealthTrial, unavailable.oneSideHealthTrial, unavailable.mildHealthTrial, unavailable.lowRiskMildTrial]) {
+    for (const trial of [unavailable.multiDonorHealthTrial, unavailable.proxyHealthTrial, unavailable.oneSideHealthTrial, unavailable.mildHealthTrial, unavailable.lowRiskMildTrial, unavailable.mildTaperTrial]) {
       if (!trial) continue;
       const current = trial.latest;
       for (const key of ['rawProbability','hardProbability','probability','priorProbability','alert','priorAlert','levelAlert',
@@ -325,11 +325,12 @@ test('leading-indicator refresh preserves both the current comparisons and their
       current.singleDonorApplied = current.multiDonorApplied = false;
       if (trial === unavailable.proxyHealthTrial || trial === unavailable.oneSideHealthTrial) current.proxyDiscountApplied = false;
       if (trial === unavailable.oneSideHealthTrial || trial === unavailable.mildHealthTrial) current.oneSideApplied = false;
-      if (trial === unavailable.lowRiskMildTrial) {
+      if (trial === unavailable.lowRiskMildTrial || trial === unavailable.mildTaperTrial) {
         current.beforeMildProbability = current.belowRawWarning = null;
         current.lowRiskMildApplied = current.mildDiscountBlocked = current.oneSideApplied = false;
       }
-      if (trial === unavailable.mildHealthTrial || trial === unavailable.lowRiskMildTrial) {
+      if (trial === unavailable.mildTaperTrial) current.taperApplied = false;
+      if (trial === unavailable.mildHealthTrial || trial === unavailable.lowRiskMildTrial || trial === unavailable.mildTaperTrial) {
         current.proxyDiscountApplied = false;
         current.mildApplied = false;
       }
@@ -525,6 +526,28 @@ test('yield path simulation checks chronology, proper scores, Monte Carlo counts
     const invalid = structuredClone(snapshot);
     change(invalid);
     assert.throws(() => validateResearchSnapshot(invalid,snapshot,now), /yield path simulation/i);
+  }
+});
+
+test('severity taper refits five whole contractions and checks the binding conditions and paired scores', async () => {
+  const {validateMildTaper}=await import('../lib/mild-taper-validation.ts');
+  const trial=snapshot.mildTaperTrial;
+  assert.doesNotThrow(()=>validateMildTaper(trial,snapshot));
+  for (const mutate of [
+    t=>{t.spec.heldOutStarts.shift();},
+    t=>{t.spec.taperExponent=1;},
+    t=>{t.months.find(r=>r.spellStart==='2017-06-01').excluded=false;},
+    t=>{t.months.find(r=>r.mildZ>.5).taperFactor=1.001;},
+    t=>{const r=t.months.find(r=>r.mildZ>.5);r.taperSupported=!r.taperSupported;},
+    t=>{t.months[0].votesByWidth.hard++;},
+    t=>{t.months[0].priorProbability+=.01;},
+    t=>{t.diagnosis.overHalfDates.push('2017-06-01');},
+    t=>{t.observed.rolling120.probabilityBrier+=.001;},
+    t=>{t.replication.pairedVsPrior.gained++;},
+  ]) {
+    const changed=structuredClone(trial);
+    mutate(changed);
+    assert.throws(()=>validateMildTaper(changed,snapshot));
   }
 });
 

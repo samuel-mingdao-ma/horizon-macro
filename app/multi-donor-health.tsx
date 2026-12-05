@@ -104,7 +104,7 @@ function ContractionVotes({trial,contracting}:{trial:MultiDonorHealthTrial;contr
 }
 
 export function ObservedResults({trial, priorLabel='Previous rule, refitted', candidateLabel='Multi-reference rule', finding}:{
-  trial:Pick<MultiDonorHealthTrial,'observed'|'episodes'|'concentration'>;
+  trial:Pick<MultiDonorHealthTrial,'observed'|'episodes'|'concentration'|'spec'>;
   priorLabel?:string;
   candidateLabel?:string;
   finding?:string;
@@ -114,7 +114,7 @@ export function ObservedResults({trial, priorLabel='Previous rule, refitted', ca
   return <section className="li-section" aria-labelledby="mdh-results">
     <h2 id="mdh-results">Forecast errors and warning dates</h2>
     {finding && <p><strong>{finding}</strong></p>}
-    <p>Lower Brier means a smaller average squared error in the twelve-month recession probabilities. All three columns score the same expansion months after the four exclusions.</p>
+    <p>Lower Brier means a smaller average squared error in the twelve-month recession probabilities. All three columns score the same expansion months after excluding {trial.spec.heldOutStarts.length} complete permit contractions.</p>
     <div className="li-scroll mdh-wide" role="region" aria-label="Brier scores for three policies and observed false alarms" tabIndex={0}>
       <table><thead><tr><th scope="col">Scoring window</th><th scope="col">Hard screen</th><th scope="col">{priorLabel}</th><th scope="col">{candidateLabel}</th><th scope="col">False alarms<small>New / 30% line</small></th></tr></thead>
         <tbody>{windows.map(([key,label])=>{

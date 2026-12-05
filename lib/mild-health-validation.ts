@@ -11,7 +11,7 @@ function check(ok:unknown, reason:string):asserts ok {
   if (!ok) throw new Error('Mild health '+reason);
 }
 
-function monthIndex(value:string) {
+export function monthIndex(value:string) {
   check(typeof value==='string' && /^\d{4}-(0[1-9]|1[012])-01$/.test(value), 'invalid reference month');
   return Number(value.slice(0,4))*12+Number(value.slice(5,7))-1;
 }
@@ -37,8 +37,7 @@ function checkCohort(report:Row, rows:Row[]) {
   }
 }
 
-function checkScale(r:Row,parent:Row,omitted:Set<number>) {
-  check(inherited.every(k=>r[k]===parent[k]),'changed the parent direction or qualification');
+export function checkScale(r:Row,omitted:Set<number>) {
   const side=r.otherSide;
   const indicator=side==='credit'?(r.creditRankSource==='native'?'NFCICREDIT':'BAA-AAA'):
     side==='employment'?(r.claimsRankSource==='native'?'ICSA':'UNRATE'):null;
@@ -75,7 +74,10 @@ export function validateMildHealth(t:Row,snapshot:Row) {
   for (const fold of snapshot.spellWalkTrial.folds) if (spec.heldOutStarts.includes(fold.start)) {
     for (let m=monthIndex(fold.start)-2; m<=monthIndex(fold.observedThrough)-2; m++) omitted.add(m);
   }
-  const rows=verifyDiscountReplay(t,parent,snapshot.permitTaperTrial,'mild',.25,(r,old)=>checkScale(r,old,omitted),check);
+  const rows=verifyDiscountReplay(t,parent,snapshot.permitTaperTrial,'mild',.25,(r,old)=>{
+    check(inherited.every(k=>r[k]===old[k]),'changed the parent direction or qualification');
+    return checkScale(r,omitted);
+  },check);
   const singles=rows.filter(r=>['creditOnly','employmentOnly'].includes(r.healthGroup));
   const rising=singles.filter(r=>r.otherDirection===1), positives=rising.filter(r=>r.target===1);
   check(t.diagnosis.recentOneSideN===singles.filter(r=>r.recent).length &&

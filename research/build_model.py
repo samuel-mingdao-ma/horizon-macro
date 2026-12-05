@@ -48,6 +48,7 @@ from proxy_health import build_proxy_health
 from one_side_health import build_one_side_health
 from mild_health import build_mild_health
 from low_risk_mild import build_low_risk_mild
+from mild_taper import build_mild_taper
 from health_vintages import load_health_vintages
 from segment_trial import build_segment_trial
 from turning_releases import load_releases
@@ -553,6 +554,10 @@ def main():
         expansion, momentum, legs, permits, snapshot['mildHealthTrial'], daily_calibration,
         permit_source=source['PERMIT'], releases=releases, refresh=refresh,
         csv_path=ROOT / 'public/data/low-risk-mild.csv', draw_csv_path=ROOT / 'public/data/low-risk-mild-draws.csv')
+    snapshot['mildTaperTrial'] = build_mild_taper(
+        expansion, momentum, legs, permits, snapshot['lowRiskMildTrial'], daily_calibration,
+        permit_source=source['PERMIT'], releases=releases, refresh=refresh,
+        csv_path=ROOT / 'public/data/mild-taper.csv', draw_csv_path=ROOT / 'public/data/mild-taper-draws.csv')
     # A compact panel with observation-month sources and issue-month lagged inputs.
     download=panel.copy()
     download.index.name='issue_date'

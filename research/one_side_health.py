@@ -5,6 +5,8 @@ from itertools import chain
 import numpy as np
 
 from cycle_holdout import _cuts, _locks, _votes, _windows
+from health_vintages import load_health_vintages
+from percentile_health import _health_evidence
 from majority_trial import DonorBank, _write_csv
 from multi_donor_health import HELD, SupportedSchedule, _books, _health_evaluator, _omitted_dates, _supported
 from one_donor import NARROW, WEIGHT
@@ -131,6 +133,7 @@ def build_one_side_health(
 def _build_health_extension(
     expansion, momentum, legs, taper, parent, calibration, *,
     spec, prefix, prepare_extra, candidate_extension, prior_extension, summarize, point_rule=_extension_price,
+    refit_control=None,
     permit_source=None, releases=None, refresh=False, csv_path=None, draw_csv_path=None,
 ):
     """Refit matched plans on common histories and reprice all dated point, lag and inner-path schedules."""
@@ -145,13 +148,23 @@ def _build_health_extension(
     published = [r for r in (BUNDLED_RELEASES if releases is None else releases) if r["announced"] < live.date]
     spells = _spell_calendar(history, rows, published, live.date)
     by_start = {s.start:i for i, s in enumerate(spells)}
-    excluded = {by_start[start] for start in HELD}
+    excluded = {by_start[start] for start in spec["heldOutStarts"]}
+    if refit_control is None and spec["heldOutStarts"] != parent["spec"]["heldOutStarts"]:
+        raise ValueError("A change in exclusions requires refitting the control")
     plans = _eligible_indices(spells)
     policy = _policy_rows(expansion, parent, issues, spells, history, excluded, refresh=refresh, partial_native=True)
     displayed = {i.date for i in issues}
-    # Reconstruct only unscored lag origins; scored origins carry their complete v39 evidence.
+    omitted = _omitted_dates(spells, excluded)
+    # A newly withheld spell changes the historical reference distribution even for
+    # scored origins. A study with identical exclusions may reuse scored evidence.
     extra = [r for d, r in policy.items() if d not in displayed and r["eligible"]]
-    evidence = load_proxy_evidence(extra, _omitted_dates(spells, excluded), refresh=refresh)
+    if refit_control is not None:
+        extra.extend(policy[d] for d in sorted(displayed))
+        ranks = _health_evidence(extra, load_health_vintages(
+            [r.get("date") or r["issueDate"] for r in extra], refresh=refresh), omitted)
+        for d, features in ranks.items():
+            policy[d].update(features)
+    evidence = load_proxy_evidence(extra, omitted, refresh=refresh)
     for d, e in evidence.items():
         policy[d] = _effective(policy[d], e)
     directions = load_one_side_directions(policy.values())
@@ -162,12 +175,16 @@ def _build_health_extension(
         r["oneSideEligible"] = eligible
         r["oneSideRelativeCut"] = float(ONE_SIDE_WEIGHT * WEIGHT * _cuts(r, True)[NARROW]) if eligible else 0.0
     if prepare_extra is not None:
-        prepare_extra(policy, _omitted_dates(spells, excluded), refresh=refresh)
+        prepare_extra(policy, omitted, refresh=refresh)
     index = _date_index(spells, policy.values())
     raw = {r["date"]: np.array([r["probability"]]) for r in rows}
-    locks = _locks(plans, _votes(spells, raw, True, 1, _ramp), excluded)
+    votes = _votes(spells, raw, True, 1, _ramp)
+    locks = _locks(plans, votes, excluded)
     book = candidate_extension(_books(policy, index, locks)[1], policy, index, locks)
     bank = DonorBank.from_calibration(calibration)
+    if refit_control is not None:
+        originals = refit_control(parent, issues, policy, index, plans, votes, locks, spells, excluded,
+                                  lambda issue: bank.before(calendar[issue.positions[0]]))
     actual = [
         _observed(i, policy[i.date], old, _issue_schedules(i.date, book), bank.before(calendar[i.positions[0]]), prefix, point_rule)
         for i, old in zip(issues, originals, strict=True)

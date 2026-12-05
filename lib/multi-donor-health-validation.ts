@@ -11,7 +11,7 @@ function check(ok: unknown, why: string): asserts ok {
   if (!ok) throw new Error('Multi-donor health ' + why);
 }
 
-function health(r: Row, old: Row, removedDates: string[]) {
+export function nativeHealth(r: Row, old: Row, removedDates: string[]) {
   const date = r.date ?? r.issueDate;
   const extra = removedDates.filter(d => d < date).length;
   const ranks = ['claims','credit'].map(prefix => {
@@ -34,7 +34,7 @@ function health(r: Row, old: Row, removedDates: string[]) {
   return ranks.every(Boolean);
 }
 
-function warning(r: Row, p: number|null, prefix: 'prior'|'candidate', donorN: number|undefined) {
+export function verifyHealthWarning(r: Row, p: number|null, prefix: 'prior'|'candidate', donorN: number|undefined) {
   const point = r[prefix+'PointAlert'], level = r[prefix+'LevelAlert'], yes = r[prefix+'SupportYes'];
   const result = prefix === 'candidate' ? r.alert : r.priorAlert;
   if (p === null) {
@@ -98,7 +98,7 @@ export function validateMultiDonorHealth(t: Row, snapshot: Row) {
       r.rawProbability === raw && r.hardProbability === origin.hardProbability && r.eligible === canEarnCut(origin) &&
       [...evidenceFields,'target','recent','levelAlert','vintageAsOf','windowStart','windowEnd'].every(k => reference[k] === r[k]),
       'changed a dated input, forecast window or held-out month');
-    const healthy = health(r,reference,removedDates);
+    const healthy = nativeHealth(r,reference,removedDates);
     const donors = plans.get(row.start ?? '') ?? [], votes = donors.map(d => d.candidate as number);
     const positive = votes.filter(id => id>0).length, multiple = votes.length >= 2 && 2*positive > votes.length;
     check(r.jointlyHealthy === healthy && r.informativeSpells === votes.length && r.positiveDonors === positive &&
@@ -120,8 +120,8 @@ export function validateMultiDonorHealth(t: Row, snapshot: Row) {
       same(r.lossChangeVsHard,live ? null : (p-r.hardProbability)*(p+r.hardProbability-2*r.target)) &&
       same(r.lossChangeVsPrior,live ? null : (p-matched)*(p+matched-2*r.target)), 'mispriced the bounded discount or matched control');
     const n = live ? snapshot.majorityTrial.latest.support?.total : support.get(date);
-    warning(r,p,'candidate',n);
-    warning(r,matched,'prior',n);
+    verifyHealthWarning(r,p,'candidate',n);
+    verifyHealthWarning(r,matched,'prior',n);
     for (const b of live ? [] : banks) {
       const a = r[b+'Paths'];
       check(a && ['changedVsHard','changedVsPrior','alertChangedVsPrior'].every(k => Number.isInteger(a[k]) && a[k]>=0 && a[k]<=old[b].n) &&

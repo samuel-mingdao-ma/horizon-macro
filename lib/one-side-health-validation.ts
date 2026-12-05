@@ -7,7 +7,7 @@ function check(ok:unknown, message:string):asserts ok {
   if (!ok) throw new Error('One-side health '+message);
 }
 
-function checkDirection(r:Row) {
+export function checkDirection(r:Row) {
   const jobs=r.effectiveClaimsRank, credit=r.effectiveCreditRank;
   const group=jobs===null || credit===null?'missing':jobs<=.25?(credit<=.25?'both':'employmentOnly'):(credit<=.25?'creditOnly':'neither');
   const side=group==='employmentOnly'?'credit':group==='creditOnly'?'employment':null;

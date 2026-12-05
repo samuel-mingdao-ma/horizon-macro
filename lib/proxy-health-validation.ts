@@ -17,7 +17,7 @@ const sides = [
 ] as const;
 const banks = ['primary','replication'] as const;
 
-function verifyProxyRank(r:Row, side:typeof sides[number]) {
+export function verifyProxyRank(r:Row, side:typeof sides[number]) {
   const [key,native,effective] = side, prefix = key+'Proxy';
   const rank = r[prefix+'Rank'], n = r[prefix+'ReferenceN'], level = r[prefix+'Level'], src = r[prefix+'Source'];
   const below = r[prefix+'Below'], equal = r[prefix+'Equal'], stamp = r[prefix+'Vintage'];
